@@ -1,0 +1,70 @@
+<div id="panel-requester" role="tabpanel" aria-labelledby="tab-requester" hidden>
+<section class="codec-form" id="codec">
+  <h2>1. Decode a response (DecompressResponse)</h2>
+  <p>Calls <code>Gallop.HttpHelper.DecompressResponse</code> inside the game, on the main thread. The input is a base64 string like the response body the server returns; the MessagePack result is shown as JSON.</p>
+  <textarea id="codec-input" spellcheck="false" aria-label="Input"
+    placeholder="Paste a response body (base64), or the hex of those bytes"></textarea>
+  <div class="codec-actions">
+    <label for="codec-format">Format</label>
+    <select id="codec-format">
+      <option value="text">Base64 string (raw response body)</option>
+      <option value="hex">Hex of the input bytes</option>
+    </select>
+    <button class="primary-btn" id="codec-run" type="button">Decode</button>
+    <button id="codec-msgpack" type="button"
+      title="Does not call the game: reads the input as MessagePack hex and shows it as JSON">MessagePack only</button>
+    <button id="codec-clear" type="button">Clear</button>
+  </div>
+  <p class="status" id="codec-status" role="status"></p>
+  <dl class="detail-list" id="codec-list"></dl>
+</section>
+<section class="codec-form" id="compress">
+  <h2>2. Pack a request (CompressRequest)</h2>
+  <p>Calls <code>Gallop.HttpHelper.CompressRequest</code> inside the game, on the main thread. The input is the request plaintext (JSON is converted to MessagePack); the output is a base64 string like the request body sent to the server. The result depends on the game's current SID, so it changes between calls.</p>
+  <textarea id="compress-input" spellcheck="false" aria-label="Request plaintext"
+    placeholder='Paste the request JSON, for example {"viewer_id": 123, ...}, or MessagePack hex'></textarea>
+  <div class="codec-actions">
+    <label for="compress-format">Format</label>
+    <select id="compress-format">
+      <option value="json">JSON (converted to MessagePack)</option>
+      <option value="hex">MessagePack hex</option>
+    </select>
+    <button class="primary-btn" id="compress-run" type="button">Pack</button>
+    <button id="compress-msgpack" type="button"
+      title="Does not call the game: only converts JSON to MessagePack (hex)">To MessagePack only</button>
+    <button id="compress-clear" type="button">Clear</button>
+  </div>
+  <p class="status" id="compress-status" role="status"></p>
+  <dl class="detail-list" id="compress-list"></dl>
+</section>
+<section id="send">
+  <h2>3. Send an Agnes request (through the game engine)</h2>
+  <p>The JSON body is converted to MessagePack, packed by the game with <code>CompressRequest</code> and the current SID, sent with <code>WWWRequest.Post</code>, and the response is decoded with <code>DecompressResponse</code>. Headers and URL can be loaded from a traced request.</p>
+  <div class="field-grid">
+    <label for="send-source">Load from trace</label>
+    <div class="codec-actions" style="margin-top:0">
+      <select id="send-source" aria-label="Request trong trace">
+        <option value="">— pick a traced request —</option>
+      </select>
+      <button id="send-load" type="button">Load URL, headers, body</button>
+    </div>
+    <label for="send-url">URL</label>
+    <input id="send-url" type="text" spellcheck="false" autocomplete="off" placeholder="https://…/umamusume/…">
+    <label for="send-headers">Header</label>
+    <textarea id="send-headers" spellcheck="false" placeholder="Name: value (one header per line)"></textarea>
+    <p class="hint">The SID header is always replaced with the game's current SID (added if missing). Other headers are sent as typed; load from the trace to get every header the game sends.</p>
+    <label for="send-body">Body (JSON)</label>
+    <textarea id="send-body" spellcheck="false" placeholder="Request plaintext as JSON"></textarea>
+    <p class="hint">Integers have no decimal point; numbers with a decimal point are encoded as float64. The objects <code>{"bin":"hex"}</code> and <code>{"ext":n,"hex":"…"}</code> become MessagePack bin/ext.</p>
+  </div>
+  <div class="codec-actions">
+    <label title="After the response, hand the new sid to the game as it normally does, so its next request does not use the old SID.">
+      <input type="checkbox" id="send-sync" checked>
+      Sync the new SID back to the game</label>
+    <button class="primary-btn" id="send-run" type="button">Send</button>
+    <button id="send-clear" type="button">Clear</button>
+  </div>
+  <p class="status" id="send-status" role="status"></p>
+  <dl class="detail-list" id="send-list"></dl>
+</section>
+</div>

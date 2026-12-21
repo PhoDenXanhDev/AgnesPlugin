@@ -1,0 +1,20 @@
+<div id="panel-clicklog" role="tabpanel" aria-labelledby="tab-clicklog" hidden>
+<section>
+  <h2>Click Log</h2>
+  <p class="status">Press <b>Start recording</b>, then play as usual. Every button press in the game records the button's path
+    (same <code>canvas</code> + <code>path</code> format as the Controller snapshot, usable as a target), its class, its text,
+    and the <b>effect</b> once the game settles: popups opened/closed, screen or career step changes, toasts, loading, API requests
+    (requests only while Network Trace is recording). The plugin keeps recording while this page is hidden and stops after 30 minutes without it open.</p>
+  <div class="codec-actions">
+    <button class="primary-btn" id="cl-record" type="button">Start recording</button>
+    <button class="copy-btn" id="cl-copy" type="button" title="Copy the whole log as text">Copy all</button>
+    <button class="copy-btn" id="cl-copy-json" type="button" title="Copy the whole log as JSON">Copy JSON</button>
+    <button class="copy-btn danger" id="cl-clear" type="button">Clear log</button>
+    <label><input type="checkbox" id="cl-user-only" checked> User clicks only (hide clicks sent by Agnes)</label>
+    <span class="status" id="cl-status"></span>
+  </div>
+</section>
+<section>
+  <div id="cl-list" class="cl-list" aria-live="polite"></div>
+</section>
+</div>

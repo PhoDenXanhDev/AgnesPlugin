@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgnesPlugin · Dashboard</title>
+  <style>
+    /* @include common/base.css */
+    /* @include network/network.css */
+    /* @include requester/requester.css */
+    /* @include dialog/dialog.css */
+    /* @include controller/controller.css */
+    /* @include system/system.css */
+    /* @include clicklog/clicklog.css */
+    /* @include uimap/uimap.css */
+/* @include photo/photo.css */
+  </style>
+</head>
+
+<body class="locked">
+  <main>
+    <header>
+      <div>
+        <h1>Agnes Plugin</h1>
+      </div>
+      <div class="header-side">
+        <div class="status" id="status" role="status">Connecting…</div>
+        <span class="status" id="trace-mode" title="Recording state, shared by Network Trace and Dialog Trace"></span>
+        <button class="primary-btn" id="trace-toggle" type="button" data-next="pause" hidden
+          title="Pause or resume recording (Network Trace and Dialog Trace). Hooks keep running; data is just not stored">Pause recording</button>
+        <button class="copy-btn" id="logout" type="button" hidden
+          title="Revoke this device's session">Sign out</button>
+      </div>
+    </header>
+    <section id="gate" aria-live="polite">
+      <h2 id="gate-title">Checking session…</h2>
+      <p id="gate-message"></p>
+      <div id="gate-login" hidden>
+        <div class="codec-actions">
+          <button class="primary-btn" id="otp-request" type="button">Send OTP via Discord</button>
+          <span class="status" id="otp-hint"></span>
+        </div>
+        <form class="codec-actions" id="otp-form" autocomplete="off">
+          <label for="otp-input">OTP</label>
+          <input id="otp-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+            autocomplete="one-time-code" spellcheck="false" placeholder="123456">
+          <button class="primary-btn" id="otp-submit" type="submit">Sign in</button>
+        </form>
+        <p class="status" id="login-status" role="status"></p>
+      </div>
+      <div class="codec-actions">
+        <button class="primary-btn" id="gate-retry" type="button" hidden>Retry</button>
+      </div>
+    </section>
+    <div class="tabs" role="tablist" aria-label="Tools">
+      <button class="tab" id="tab-trace" type="button" role="tab" aria-selected="true"
+        aria-controls="panel-trace" data-tab="trace">Network Trace</button>
+      <button class="tab" id="tab-requester" type="button" role="tab" aria-selected="false"
+        aria-controls="panel-requester" data-tab="requester" tabindex="-1">Agnes Requester</button>
+      <button class="tab" id="tab-dialogs" type="button" role="tab" aria-selected="false"
+        aria-controls="panel-dialogs" data-tab="dialogs" tabindex="-1">Dialog Trace</button>
+      <button class="tab" id="tab-controller" type="button" role="tab" aria-selected="false"
+        aria-controls="panel-controller" data-tab="controller" tabindex="-1">Controller</button>
+      <button class="tab" id="tab-clicklog" type="button" role="tab" aria-selected="false"
+        aria-controls="panel-clicklog" data-tab="clicklog" tabindex="-1">Click Log</button>
+      <button class="tab" id="tab-uimap" type="button" role="tab" aria-selected="false"
+        aria-controls="panel-uimap" data-tab="uimap" tabindex="-1">UI Map</button>
+      <button class="tab" id="tab-system" type="button" role="tab" aria-selected="false"
+        aria-controls="panel-system" data-tab="system" tabindex="-1">System</button>
+      <button class="tab" id="tab-photo" type="button" role="tab" aria-selected="false"
+        aria-controls="panel-photo" data-tab="photo" tabindex="-1">Photo</button>
+    </div>
+    <section id="active-dialogs" aria-live="polite" hidden>
+      <h2 id="active-dialogs-title">Popups open in the game</h2>
+      <div id="active-dialogs-list"></div>
+    </section>
+    <!-- @include network/network.html -->
+    <!-- @include dialog/dialog.html -->
+    <!-- @include controller/controller.html -->
+    <!-- @include clicklog/clicklog.html -->
+    <!-- @include uimap/uimap.html -->
+    <!-- @include system/system.html -->
+    <!-- @include requester/requester.html -->
+<!-- @include photo/photo.html -->
+  </main>
+  <script>
+    // @include common/util.js
+    // @include common/auth.js
+    // @include common/tabs.js
+    // @include network/network.js
+    // @include requester/requester.js
+    // @include dialog/dialog.js
+    // @include controller/controller.js
+    // @include clicklog/clicklog.js
+    // @include uimap/uimap.js
+    // @include system/system.js
+// @include photo/photo.js
+    // @include common/main.js
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,77 @@
+<div id="panel-system" role="tabpanel" aria-labelledby="tab-system" hidden>
+<section class="sy-top">
+  <div class="sy-card">
+    <h2>Process RAM</h2>
+    <div class="sy-big" id="sy-ws">—</div>
+    <dl class="sy-kv" id="sy-mem"></dl>
+  </div>
+  <div class="sy-card">
+    <h2>Heap GC (IL2CPP)</h2>
+    <div class="sy-big" id="sy-gc">—</div>
+    <dl class="sy-kv" id="sy-gc-kv"></dl>
+  </div>
+  <div class="sy-card">
+    <h2>CPU</h2>
+    <div class="sy-big" id="sy-cpu">—</div>
+    <dl class="sy-kv" id="sy-cpu-kv"></dl>
+  </div>
+</section>
+<section>
+  <h2>Last 5 minutes</h2>
+  <p class="status" id="sy-status">Reading…</p>
+  <div class="sy-legend">
+    <span><i class="sy-sw ws"></i> RAM (working set)</span>
+    <span><i class="sy-sw priv"></i> Private RAM</span>
+    <span><i class="sy-sw heap"></i> GC heap total</span>
+    <span><i class="sy-sw used"></i> GC heap used</span>
+    <span><i class="sy-sw gc"></i> GC runs</span>
+  </div>
+  <svg class="sy-chart" id="sy-mem-chart" viewBox="0 0 1000 220" preserveAspectRatio="none" role="img"
+    aria-label="Memory chart"></svg>
+  <div class="sy-legend"><span><i class="sy-sw cpu"></i> Whole-process CPU (% of all cores)</span></div>
+  <svg class="sy-chart small" id="sy-cpu-chart" viewBox="0 0 1000 90" preserveAspectRatio="none" role="img"
+    aria-label="CPU chart"></svg>
+</section>
+<section>
+  <h2>Plugin on the main thread</h2>
+  <p class="status">Time spent in <b>the plugin's part</b> of each hook (not the game's original function) and in work the plugin posts to
+    the main thread. "Per second" is since the previous update. One 60 FPS frame is 16.7 ms.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Hook / job</th><th>Calls / s</th><th>Work done / s</th><th>Main-thread ms / s</th>
+        <th>Longest</th><th>Total calls</th></tr></thead>
+      <tbody id="sy-hooks"></tbody>
+    </table>
+  </div>
+  <p class="status" id="sy-writes"></p>
+</section>
+<section>
+  <h2>Thread</h2>
+  <p class="status">CPU as a % of <b>one</b> core (100% = one full core) since the previous update.
+    Names are set by the program; unnamed threads belong to the system or libraries.</p>
+  <div class="codec-actions">
+    <label><input type="checkbox" id="sy-named-only"> Only named threads or threads using CPU</label>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Name</th><th>CPU</th><th>Total CPU</th><th>Priority</th></tr></thead>
+      <tbody id="sy-threads"></tbody>
+    </table>
+  </div>
+</section>
+<section>
+  <h2>Loaded DLLs</h2>
+  <div class="codec-actions">
+    <button class="copy-btn" id="sy-modules-load" type="button">Load list</button>
+    <input id="sy-modules-filter" type="search" placeholder="Filter by name / path" spellcheck="false">
+    <label><input type="checkbox" id="sy-modules-game" checked> Hide Windows DLLs</label>
+    <span class="status" id="sy-modules-status"></span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Size</th><th>Address</th><th>Path</th></tr></thead>
+      <tbody id="sy-modules"></tbody>
+    </table>
+  </div>
+</section>
+</div>

@@ -1,0 +1,46 @@
+<div id="panel-uimap" role="tabpanel" aria-labelledby="tab-uimap" hidden>
+<section>
+  <h2>UI Map</h2>
+  <p class="status">Groups UI snapshots by screen (Scene / View / career step / open popups) and lists every
+    pressable path. While <b>recording</b> (same button as Click Log), the plugin takes one snapshot each time a new screen settles;
+    every click adds a "button → next screen" arrow. You can also snapshot the current screen by hand. The <b>[n]</b> numbers in the picture match the table and the copy;
+    identical paths (list items) share one number. The map is saved to disk and survives a game restart.</p>
+  <div class="codec-actions">
+    <button class="primary-btn" id="um-record" type="button">Start recording</button>
+    <button class="primary-btn" id="um-capture" type="button">Snapshot current screen</button>
+    <button class="copy-btn" id="um-copy" type="button" title="The whole map as text">Copy all</button>
+    <button class="copy-btn" id="um-copy-json" type="button" title="The map's index.json">Copy JSON</button>
+    <button class="copy-btn danger" id="um-clear" type="button">Clear map</button>
+    <label><input type="checkbox" id="um-show-text"> Show text</label>
+    <label><input type="checkbox" id="um-show-frame"> Show frames</label>
+    <span class="status" id="um-status"></span>
+  </div>
+  <p class="status" id="um-dir"></p>
+</section>
+<div class="um-layout">
+  <section class="um-screens">
+    <h2>Screens</h2>
+    <input id="um-filter" type="search" placeholder="Filter by screen / path / text" spellcheck="false">
+    <div id="um-list"></div>
+  </section>
+  <section class="um-detail">
+    <h2 id="um-title">Pick a screen</h2>
+    <p class="status" id="um-meta"></p>
+    <div class="ct-stage-wrap"><div class="ct-stage" id="um-stage"></div></div>
+    <h2>Pressable paths</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Kind</th><th>Text</th><th>Canvas / path</th><th>Notes</th><th></th></tr></thead>
+        <tbody id="um-paths"></tbody>
+      </table>
+    </div>
+    <h2>Leads to (from Click Log)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Button</th><th>To</th><th>Effects</th><th>Times</th></tr></thead>
+        <tbody id="um-edges"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+</div>

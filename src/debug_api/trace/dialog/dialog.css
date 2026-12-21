@@ -1,0 +1,201 @@
+.dt-json {
+  max-height: 70vh;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 12px;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  background: #f8fafd;
+  font: .8rem/1.45 ui-monospace, Consolas, monospace;
+  white-space: pre;
+}
+
+.dt-button {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 2px 8px;
+  border: 1px solid #c5d2e3;
+  border-radius: 999px;
+  background: #eef3fa;
+  color: #234f89;
+  font-size: .85em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+td.dt-buttons {
+  white-space: normal;
+}
+
+.dt-buttons-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: min(60ch, 45vw);
+}
+
+.dt-buttons-wrap .dt-button {
+  margin: 0;
+  max-width: 100%;
+}
+
+.dt-button.input {
+  border-style: dashed;
+  background: #f6f1e7;
+  color: #7a5418;
+}
+
+.dt-form-host {
+  overflow: auto;
+  max-height: 75vh;
+  padding: 16px;
+  background: #fff;
+  color: #111;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.dt-f-frame {
+  max-width: 720px;
+  margin: 0 auto;
+  border: 2px solid #111;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.dt-f-head {
+  padding: 4px 8px;
+  border-bottom: 1px solid #111;
+  color: #666;
+  font: .75rem ui-monospace, Consolas, monospace;
+}
+
+.dt-f-node {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px;
+  padding: 4px 6px;
+  border: 1px dotted #bbb;
+}
+
+.dt-f-node.row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.dt-f-node.row > * {
+  flex: 1 1 0;
+}
+
+.dt-f-node.grid {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.dt-f-btn {
+  border: 2px solid #111;
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.dt-f-btn.off {
+  border-style: dashed;
+  color: #888;
+}
+
+.dt-f-input {
+  border: none;
+  border-bottom: 2px solid #111;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.dt-f-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dt-f-tag {
+  color: #888;
+  font: .75rem ui-monospace, Consolas, monospace;
+}
+
+.dt-l-stage {
+  position: relative;
+  margin: 0 auto;
+  background: #fff;
+  outline: 1px solid #ddd;
+}
+
+.dt-l-item {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.dt-l-panel {
+  border: 1px solid #d6d6d6;
+  pointer-events: none;
+}
+
+.dt-l-text {
+  pointer-events: none;
+}
+
+.dt-l-fill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: #111;
+}
+
+.dt-l-check {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 14px;
+}
+
+.dt-act {
+  cursor: pointer;
+}
+
+.dt-act:hover,
+.dt-act:focus-visible {
+  outline: 3px solid #111;
+  outline-offset: 1px;
+  background: rgba(0, 0, 0, .06);
+}
+
+.dt-l-btn {
+  border: 2px solid #111;
+  border-radius: 6px;
+}
+
+.dt-l-btn.off {
+  border-style: dashed;
+}
+
+.dt-l-input {
+  border-bottom: 2px solid #111;
+}
+
+.dt-l-text {
+  display: flex;
+  line-height: 1.15;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow: hidden;
+}
+
+.dt-l-text.off {
+  color: #888;
+}
+
+.dt-text {
+  min-width: 32ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

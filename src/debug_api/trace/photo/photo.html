@@ -1,0 +1,33 @@
+<div id="panel-photo" role="tabpanel" aria-labelledby="tab-photo" hidden>
+<section>
+  <h2>Inject a picture into the photo library</h2>
+  <p class="status">Pick a PNG/JPG from this PC and press Inject: the picture goes through the game's own
+    screenshot saving — the game names the file, computes its SHA1 hash, registers the hash and makes a thumbnail
+    as for its own screenshots. The game re-encodes the picture when saving, so the new file's hash may
+    differ from the original's.</p>
+  <div class="codec-actions">
+    <label for="photo-file">Picture</label>
+    <input id="photo-file" type="file" accept="image/png,image/jpeg">
+    <label for="photo-place">Place label</label>
+    <select id="photo-place">
+      <option value="0">Story</option>
+      <option value="1" selected>Live</option>
+      <option value="2">Race</option>
+      <option value="3">Training</option>
+      <option value="4">Outing</option>
+      <option value="5">Walking</option>
+    </select>
+    <button class="primary-btn" id="photo-inject" type="button" disabled>Inject picture</button>
+  </div>
+  <p class="status" id="photo-status" role="status">No picture selected.</p>
+  <div class="photo-preview-wrap">
+    <img id="photo-preview" alt="Selected picture" hidden>
+  </div>
+  <div id="photo-result" hidden>
+    <dl class="detail-list">
+      <dt>Saved path</dt>
+      <dd><code id="photo-save-path"></code></dd>
+    </dl>
+  </div>
+</section>
+</div>

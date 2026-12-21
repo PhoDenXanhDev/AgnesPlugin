@@ -1,0 +1,48 @@
+<div id="panel-controller" role="tabpanel" aria-labelledby="tab-controller" hidden>
+<section class="ct-top">
+  <div class="ct-card">
+    <h2>Screen</h2>
+    <dl class="ct-kv" id="ct-screen"></dl>
+  </div>
+  <div class="ct-card">
+    <h2>Input state</h2>
+    <p class="ct-verdict" id="ct-verdict">…</p>
+    <div class="ct-flags" id="ct-flags"></div>
+  </div>
+  <div class="ct-card">
+    <h2>Overlays</h2>
+    <div id="ct-overlays"></div>
+  </div>
+</section>
+<section>
+  <div class="details-heading">
+    <h2>UI (16:9)</h2>
+    <div class="codec-actions">
+      <label><input type="checkbox" id="ct-auto" checked> Snapshot when the UI changes</label>
+      <span id="ct-home" hidden>
+        <button type="button" data-dir="-1">⟵ Swipe left</button>
+        <span id="ct-home-area">—</span>
+        <button type="button" data-dir="1">Swipe right ⟶</button>
+      </span>
+      <label title="Snapshot every interval, only when there was no click in the last 3 seconds"><input type="checkbox" id="ct-realtime"> Realtime</label>
+      <label title="Time between realtime snapshots, at least 400 ms">every <input type="number" id="ct-realtime-ms" min="400" step="100" value="500" style="width:5em"> ms</label>
+      <label><input type="checkbox" id="ct-show-text" checked> Show text</label>
+      <label><input type="checkbox" id="ct-show-frame" checked> Show frames</label>
+      <button class="primary-btn" id="ct-snap" type="button">Snapshot UI</button>
+      <button class="copy-btn" id="ct-copy-html" type="button"
+        title="Copy the UI frame as a standalone HTML file (with CSS) and show its size">Copy HTML</button>
+    </div>
+  </div>
+  <p class="status" id="ct-snap-status">Bold border = pressable (a press is a real game action), dashed = locked, faded = covered by a popup. ☐/☑ toggle, ○/◉ radio. Long lists scroll inside the frame. Animation (Flash) areas are not shown.</p>
+  <div class="ct-stage-wrap"><div class="ct-stage" id="ct-stage"></div></div>
+</section>
+<section>
+  <h2>Change log</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Time</th><th>Event</th><th>Details</th></tr></thead>
+      <tbody id="ct-events"></tbody>
+    </table>
+  </div>
+</section>
+</div>

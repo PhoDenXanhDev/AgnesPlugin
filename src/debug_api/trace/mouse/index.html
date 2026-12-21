@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgnesPlugin · Mouse</title>
+  <style>
+    /* @include common/base.css */
+    /* @include mouse/mouse.css */
+  </style>
+</head>
+
+<body class="locked">
+  <main>
+    <header>
+      <div>
+        <h1>Agnes Mouse</h1>
+      </div>
+      <div class="header-side">
+        <div class="status" id="status" role="status">Connecting…</div>
+        <a class="copy-btn" href="/html">Dashboard</a>
+        <button class="copy-btn" id="logout" type="button" hidden
+          title="Revoke this device's session">Sign out</button>
+      </div>
+    </header>
+    <section id="gate" aria-live="polite">
+      <h2 id="gate-title">Checking session…</h2>
+      <p id="gate-message"></p>
+      <div id="gate-login" hidden>
+        <div class="codec-actions">
+          <button class="primary-btn" id="otp-request" type="button">Send OTP via Discord</button>
+          <span class="status" id="otp-hint"></span>
+        </div>
+        <form class="codec-actions" id="otp-form" autocomplete="off">
+          <label for="otp-input">OTP</label>
+          <input id="otp-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+            autocomplete="one-time-code" spellcheck="false" placeholder="123456">
+          <button class="primary-btn" id="otp-submit" type="submit">Sign in</button>
+        </form>
+        <p class="status" id="login-status" role="status"></p>
+      </div>
+      <div class="codec-actions">
+        <button class="primary-btn" id="gate-retry" type="button" hidden>Retry</button>
+      </div>
+    </section>
+    <div id="panel-mouse">
+      <section>
+        <h2>Button → handler</h2>
+        <p class="status">Mouse reads game memory and <b>presses nothing</b>: for every button on every Canvas (inactive branches too)
+          it reads the functions attached to <code>onClick</code> (in code or in the prefab), opens closures to find the real method,
+          and finds which component holds the button in a field (<code>owner.field</code>, the MihonoTrainer target format).
+          RVAs match <code>dump.cs</code>.
+          The <b>Effects</b> column (level 3) reads the handler's machine code and follows the methods it calls (including callbacks
+          stored in fields of live objects) until it hits a screen change, a popup open/close, a request or a sequence step.
+          "later" = inside a callback that runs afterwards (for example when a popup closes). The first scan in a game session builds
+          an address → method table (a few seconds, spread over frames).</p>
+        <p class="status" id="ms-map"></p>
+        <div class="codec-actions">
+          <button class="primary-btn" id="ms-scan" type="button">Scan current screen</button>
+          <label><input type="checkbox" id="ms-auto"> Rescan when the screen or popup changes</label>
+          <button class="copy-btn" id="ms-copy" type="button" title="Filtered list, as text">Copy</button>
+          <button class="copy-btn" id="ms-copy-json" type="button" title="Full scan result">Copy JSON</button>
+          <span class="status" id="ms-status"></span>
+        </div>
+        <div class="codec-actions">
+          <label><input type="checkbox" id="ms-active" checked> Active buttons only</label>
+          <label><input type="checkbox" id="ms-handled"> Buttons with a handler only</label>
+          <label><input type="checkbox" id="ms-effects"> Buttons with effects only</label>
+          <input id="ms-filter" type="search" placeholder="Filter by text / class / method / path" spellcheck="false">
+        </div>
+        <p class="status" id="ms-screen"></p>
+      </section>
+      <section>
+        <div class="table-wrap">
+          <table class="ms-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Button</th>
+                <th>Owner (owner.field)</th>
+                <th>Handler</th>
+                <th>Effects</th>
+                <th>Path</th>
+              </tr>
+            </thead>
+            <tbody id="ms-rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="ms-empty">Not scanned yet.</p>
+      </section>
+    </div>
+  </main>
+  <script>
+    // @include common/util.js
+    // @include common/auth.js
+    // @include mouse/mouse.js
+  </script>
+</body>
+
+</html>

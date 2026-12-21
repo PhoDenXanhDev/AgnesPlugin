@@ -1,0 +1,73 @@
+.codec-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 120px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  color: #233044;
+  background: #f8fafd;
+  font: .85rem/1.5 ui-monospace, Consolas, monospace;
+  resize: vertical;
+}
+
+.codec-form textarea:focus {
+  outline: 2px solid #c5d2e3;
+  outline-offset: 1px;
+}
+
+#codec-list {
+  margin-top: 12px;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: minmax(120px, 170px) 1fr;
+  gap: 10px 12px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+.field-grid > label {
+  padding-top: 8px;
+  color: #63738a;
+  font-weight: 600;
+}
+
+.field-grid input[type="text"],
+.field-grid select,
+.field-grid textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  color: #233044;
+  background: #f8fafd;
+  font: .85rem/1.5 ui-monospace, Consolas, monospace;
+}
+
+.field-grid .codec-actions select {
+  flex: 1 1 260px;
+  width: auto;
+  min-width: 0;
+}
+
+.field-grid textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.field-grid input:focus,
+.field-grid select:focus,
+.field-grid textarea:focus {
+  outline: 2px solid #c5d2e3;
+  outline-offset: 1px;
+}
+
+.field-grid .hint {
+  grid-column: 2;
+  margin: -4px 0 0;
+  font-size: .85rem;
+}

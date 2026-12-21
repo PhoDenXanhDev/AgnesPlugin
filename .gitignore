@@ -1,0 +1,15 @@
+# Build output
+/target/
+
+# Local research, notes and tooling (not part of the plugin)
+/docs/
+/analysis/
+/backups/
+/frida/
+/ghidra/
+/scripts/
+/dump.md
+/README_API.md
+/autorun.bat
+/debug.bat
+/test/index.js

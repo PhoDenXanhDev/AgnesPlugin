@@ -1,0 +1,101 @@
+.cl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cl-empty {
+  color: #66758a;
+}
+
+.cl-entry {
+  padding: 10px 12px;
+  border: 1px solid #e1e8f0;
+  border-left: 4px solid #2563eb;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.cl-entry.pending {
+  border-left-color: #d97706;
+}
+
+.cl-entry.agnes {
+  border-left-color: #7c3aed;
+}
+
+.cl-entry.error {
+  border-left-color: #a5352f;
+}
+
+.cl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+
+.cl-id {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-time {
+  color: #66758a;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-label {
+  font-weight: 600;
+}
+
+.cl-tag {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e8eef7;
+  color: #3b4f68;
+  font-size: .75rem;
+}
+
+.cl-head .cl-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.cl-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  font-size: .88rem;
+}
+
+.cl-kv dt {
+  color: #66758a;
+}
+
+.cl-kv dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cl-kv code {
+  font-size: .85rem;
+}
+
+.cl-effect {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #eef6f0;
+  color: #24513a;
+  font-size: .9rem;
+}
+
+.cl-entry.pending .cl-effect {
+  background: #fdf5e7;
+  color: #7a4d0b;
+}

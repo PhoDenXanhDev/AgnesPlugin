@@ -1,0 +1,30 @@
+.endpoint-link {
+  padding: 0;
+  border: 0;
+  color: #425b83;
+  background: none;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #c5d2e3;
+  cursor: pointer;
+}
+
+.endpoint-link:hover {
+  color: #234f89;
+  text-decoration-color: currentColor;
+}
+
+.fn-name {
+  display: inline-block;
+}
+
+.endpoint-link.fn {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: .86rem;
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+}

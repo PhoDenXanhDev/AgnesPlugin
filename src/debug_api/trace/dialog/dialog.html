@@ -1,0 +1,52 @@
+<div id="panel-dialogs" role="tabpanel" aria-labelledby="tab-dialogs" hidden>
+<section class="trace-toolbar" aria-label="Dialog Trace storage">
+  <div class="trace-stats" id="dt-stats">Dialog Trace: …</div>
+  <div class="codec-actions">
+    <button class="danger-btn" id="dt-clear" type="button">Clear all</button>
+  </div>
+  <p class="status" id="dt-status" role="status"></p>
+</section>
+<section>
+  <h2>Captured dialogs</h2>
+  <p>Each row is a dialog the game opened, captured about 0.6 s after it opened: the whole GameObject tree,
+    components, visible text, images, buttons and the fields of <code>DialogCommon.Data</code>. Only while the trace is recording.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Source</th>
+          <th>Contents (class)</th>
+          <th>Title / text</th>
+          <th>Button</th>
+          <th>Node</th>
+          <th>Size</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="dt-rows"></tbody>
+    </table>
+  </div>
+</section>
+<section id="dt-detail" hidden aria-live="polite">
+  <div class="details-heading">
+    <h2 id="dt-detail-title">JSON</h2>
+    <div class="codec-actions">
+      <label for="dt-view">View</label>
+      <select id="dt-view">
+        <option value="layout">Real layout (by position)</option>
+        <option value="form">Tree (parent–child)</option>
+        <option value="json">Raw JSON</option>
+      </select>
+      <button class="copy-btn" id="dt-copy" type="button">Copy</button>
+      <button class="copy-btn" id="dt-download" type="button">Download .json</button>
+      <button id="dt-close" type="button">Hide</button>
+    </div>
+  </div>
+  <p class="status" id="dt-legend">Bold border = button, underline = input, dashed = locked button, faded frame = frame/background image.
+    Hover an element to see its node path.</p>
+  <div class="dt-form-host" id="dt-layout"></div>
+  <div class="dt-form-host" id="dt-form" hidden></div>
+  <pre class="dt-json" id="dt-json" hidden></pre>
+</section>
+</div>

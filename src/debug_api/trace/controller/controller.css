@@ -1,0 +1,251 @@
+.ct-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.ct-card h2 {
+  margin-top: 0;
+}
+
+.ct-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.ct-kv dt {
+  color: #66758a;
+}
+
+.ct-kv dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ct-verdict {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.ct-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ct-flag {
+  padding: 2px 8px;
+  border: 1px solid #c5d2e3;
+  border-radius: 999px;
+  color: #8a97a8;
+  font: .8rem ui-monospace, Consolas, monospace;
+}
+
+.ct-flag.on {
+  border-color: #111;
+  color: #111;
+  background: #ffe9a8;
+  font-weight: 700;
+}
+
+.ct-stage-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.ct-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #fff;
+  color: #111;
+  border: 2px solid #111;
+}
+
+.ct-area {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed #888;
+  pointer-events: none;
+}
+
+.ct-area.game {
+  background: #f7f7f7;
+}
+
+.ct-area-tag {
+  position: absolute;
+  bottom: 2px;
+  left: 4px;
+  color: #888;
+  font: 10px ui-monospace, Consolas, monospace;
+}
+
+.ct-r {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  overflow: hidden;
+  font: 11px/1.2 system-ui, sans-serif;
+}
+
+.ct-r.frame {
+  border: 1px solid #cfcfcf;
+  pointer-events: none;
+}
+
+.ct-r.text {
+  color: #333;
+  pointer-events: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ct-r.act {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 3px;
+  border: 2px solid #111;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .85);
+  font-weight: 600;
+  text-align: center;
+}
+
+.ct-r.act.off {
+  border-style: dashed;
+  color: #999;
+}
+
+.ct-r.blocker {
+  background: rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+
+.ct-r.panel {
+  background: #fff;
+  border: 2px solid #111;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+  pointer-events: none;
+}
+
+.ct-r.covered {
+  opacity: .5;
+}
+
+.ct-clip {
+  position: absolute;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.ct-scrollbar {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.ct-scrollbar.v {
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ct-scrollbar.h {
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ct-scrollbar button,
+.ct-scrollbar span {
+  pointer-events: auto;
+  min-width: 20px;
+  padding: 1px 3px;
+  border: 1px solid #111;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .9);
+  font: 11px/1.2 system-ui, sans-serif;
+  text-align: center;
+}
+
+.ct-scrollbar button {
+  cursor: pointer;
+}
+
+.ct-scrollbar button:hover {
+  background: #ffe9a8;
+}
+
+.ct-scrollbar span {
+  border-style: dashed;
+  color: #555;
+}
+
+.ct-r.act.usable {
+  cursor: pointer;
+}
+
+.ct-r.act.usable:hover {
+  background: #ffe9a8;
+}
+
+.ct-r.act.tap {
+  z-index: 0;
+  align-items: flex-end;
+  padding-bottom: 6%;
+  border-style: dotted;
+  background: transparent;
+  color: #555;
+}
+
+.ct-r.act.tap.usable:hover {
+  background: rgba(255, 233, 168, .35);
+}
+
+.ct-r.act.noname {
+  font: 9px/1.1 ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  color: #555;
+  word-break: break-all;
+}
+
+.ct-r.act.toggle.on {
+  background: #e3e3e3;
+}
+
+.ct-r.act input[type="range"],
+.ct-r.act input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.ct-r.act.input,
+.ct-r.act.slider {
+  border-width: 0 0 2px;
+  border-radius: 0;
+}
+
+.ct-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, .55);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+}

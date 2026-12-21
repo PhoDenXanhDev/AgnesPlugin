@@ -1,0 +1,109 @@
+<div id="panel-trace" role="tabpanel" aria-labelledby="tab-trace">
+<section class="trace-toolbar" aria-label="Trace storage">
+  <div class="trace-stats" id="trace-stats">
+    Trace buffer: …
+    <small>Data stays in the game's RAM only and is lost when the game closes.</small>
+  </div>
+  <div class="codec-actions">
+    <label for="trace-clear-scope">Clear</label>
+    <select id="trace-clear-scope">
+      <option value="all">All records</option>
+      <option value="crypto">Pack / encrypt / decrypt only</option>
+      <option value="request">Requests only</option>
+      <option value="response">Responses only</option>
+    </select>
+    <button class="danger-btn" id="trace-clear" type="button">Clear</button>
+  </div>
+  <p class="status" id="trace-status" role="status"></p>
+</section>
+<section>
+  <h2>Outgoing requests</h2>
+  <div class="codec-actions">
+    <label for="replay-engine">Engine replay</label>
+    <select id="replay-engine">
+      <option value="native">Game engine (WWWRequest.Post)</option>
+      <option value="ureq">Sent by the plugin (ureq)</option>
+    </select>
+    <label><input type="checkbox" id="replay-emulate" checked>
+      Emulate native Unity headers (ureq only)</label>
+  </div>
+  <div class="codec-actions">
+    <label title="Game engine only. Needs the request plaintext still in the pack/encrypt table below.">
+      <input type="checkbox" id="replay-session" checked>
+      Use the current session: the game repacks the request with CompressRequest and the current SID</label>
+    <label title="After the response, hand the new sid to the game as it normally does, so its next request does not use the old SID.">
+      <input type="checkbox" id="replay-sync" checked>
+      Sync the new SID back to the game</label>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Method</th>
+          <th>Endpoint</th>
+          <th>Status</th>
+          <th>ID</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="requests"></tbody>
+    </table>
+  </div>
+</section>
+<section>
+  <h2>Incoming responses</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Endpoint</th>
+          <th>Duration</th>
+          <th>Status</th>
+          <th>ID</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="responses"></tbody>
+    </table>
+  </div>
+</section>
+<section>
+  <h2>Pack / encrypt / decrypt (call order)</h2>
+  <p>Each row is one call. Indented = called inside another call. Select a row to see its input and output.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Order</th>
+          <th>Time</th>
+          <th>Function</th>
+          <th>Kind</th>
+          <th>In</th>
+          <th>Ra</th>
+          <th>Duration</th>
+          <th>Thread</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="crypto"></tbody>
+    </table>
+  </div>
+</section>
+<section id="details" hidden aria-live="polite">
+  <div class="details-heading">
+    <h2>Request/response details</h2>
+    <button id="close-details" type="button">Hide</button>
+  </div>
+  <dl class="detail-list" id="detail-list"></dl>
+</section>
+<section id="replay" hidden aria-live="polite">
+  <div class="details-heading">
+    <h2>Replay</h2>
+    <button id="close-replay" type="button">Hide</button>
+  </div>
+  <p class="status" id="replay-status"></p>
+  <dl class="detail-list" id="replay-list"></dl>
+</section>
+</div>

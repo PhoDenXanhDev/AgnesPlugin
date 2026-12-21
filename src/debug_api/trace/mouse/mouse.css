@@ -1,0 +1,59 @@
+body.locked #panel-mouse {
+  display: none;
+}
+#panel-mouse input[type="search"] {
+  min-width: 18rem;
+  flex: 1;
+}
+.ms-table td {
+  vertical-align: top;
+}
+.ms-table tr.ms-off td {
+  opacity: 0.5;
+}
+.ms-label {
+  font-weight: 600;
+}
+.ms-sub {
+  display: block;
+  font-size: 0.8em;
+  opacity: 0.75;
+}
+.ms-handler {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.ms-handler .ms-sub code {
+  font-size: 0.95em;
+}
+.ms-tag {
+  display: inline-block;
+  font-size: 0.75em;
+  padding: 0 0.35rem;
+  margin-right: 0.25rem;
+  border-radius: 0.25rem;
+  border: 1px solid currentColor;
+  opacity: 0.8;
+}
+.ms-path {
+  word-break: break-all;
+  font-size: 0.8em;
+}
+.ms-effect {
+  display: block;
+  margin-bottom: 0.2rem;
+}
+.ms-kind-view { color: #2f7bd8; }
+.ms-kind-dialog_open { color: #1f9d55; }
+.ms-kind-dialog_close { color: #b7791f; }
+.ms-kind-request { color: #c53030; }
+.ms-kind-sequence { color: #805ad5; }
+.ms-kind-dialog_ref { color: #2c7a7b; }
+.ms-kind-callback { color: #718096; }
+.ms-tree {
+  margin: 0.25rem 0 0;
+  font-size: 0.8em;
+  white-space: pre;
+  overflow-x: auto;
+  max-width: 48rem;
+}
