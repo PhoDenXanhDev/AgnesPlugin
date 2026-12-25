@@ -4,6 +4,14 @@ AgnesPlugin is a native plugin for Umamusume: Pretty Derby (Global), written in 
 
 The project is in beta. Some features depend on two companion applications, AgnesControl and MihonoTrainer, which have not been released yet.
 
+| Version          | Supported |
+|------------------|-----------|
+| JP (All)         | ❌        |
+| KR (All)         | ❌        |
+| Global (iOS)     | ❌        |
+| Global (Steam)   | ✅        |
+| Global (Android) | ✅        |
+
 ## Contents
 
 - [How it works](#how-it-works)
