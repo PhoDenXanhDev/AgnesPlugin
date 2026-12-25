@@ -1,5 +1,3 @@
-//! Outbound connection from the plugin to AgnesControl.
-
 mod handshake;
 mod session;
 pub(crate) mod settings;
@@ -169,8 +167,8 @@ fn wait_steam_id() -> u64 {
     }
 }
 
-/// Control connection loop: wait for settings and Steam ID, handshake with a pair code or token,
-/// run the session, reconnect with backoff.
+/// Control connection loop: waits for the settings and the Steam ID, authenticates with a pair code or
+/// the saved token, runs the session and reconnects with backoff.
 fn run_forever() {
     let game = Arc::new(session::RealGame);
     let mut backoff = BACKOFF_MIN;

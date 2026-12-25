@@ -1,5 +1,3 @@
-//! Plugin log file.
-
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::sync::Mutex;
@@ -22,16 +20,29 @@ pub(crate) fn set_log_path(path: std::path::PathBuf) {
     }
 }
 
+#[cfg(not(target_os = "android"))]
+fn default_log_path() -> std::path::PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join("hachimi").join(LOG_PATH_HINT)))
+        .unwrap_or_else(|| std::path::PathBuf::from(LOG_PATH_HINT))
+}
+
+#[cfg(target_os = "android")]
+fn default_log_path() -> std::path::PathBuf {
+    crate::host::plugin_dir().join(LOG_PATH_HINT)
+}
+
 pub fn debug_log(msg: &str) {
+    #[cfg(target_os = "android")]
+    crate::host::logcat(msg);
+
     let path = {
         let guard = LOG_FILE.lock().unwrap();
         match guard.as_ref() {
             Some(p) => p.clone(),
             None => {
-                let fallback = std::env::current_exe()
-                    .ok()
-                    .and_then(|p| p.parent().map(|d| d.join("hachimi").join(LOG_PATH_HINT)))
-                    .unwrap_or_else(|| std::path::PathBuf::from(LOG_PATH_HINT));
+                let fallback = default_log_path();
                 drop(guard);
                 set_log_path(fallback.clone());
                 fallback

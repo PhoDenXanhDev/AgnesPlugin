@@ -1,5 +1,3 @@
-//! Veteran (legacy parent) lists and selection.
-
 use std::{
     collections::{HashMap, VecDeque},
     ffi::{c_char, CString},
@@ -121,17 +119,8 @@ pub(crate) fn request_refresh() -> Result<(), &'static str> {
     if !legacy_select_step_is_active() {
         return Err("open Career Start Legacy Select before loading veterans");
     }
-    let get_api = *GET_API.get().ok_or("Hachimi API is not initialized")?;
-    let get_main_thread: GetMainThreadFn = unsafe {
-        load_api(get_api, "il2cpp_get_main_thread").ok_or("main thread API unavailable")?
-    };
-    let schedule: ScheduleOnThreadFn = unsafe {
-        load_api(get_api, "il2cpp_schedule_on_thread").ok_or("thread scheduler unavailable")?
-    };
-    let thread = unsafe { get_main_thread() };
-    if thread.is_null() {
-        return Err("game main thread unavailable");
-    }
+    GET_API.get().ok_or("Hachimi API is not initialized")?;
+    crate::runtime::main_thread_ready()?;
     if VETERAN_LISTS_STATE.load(Ordering::Acquire) == 2 {
         return Ok(());
     }
@@ -142,8 +131,7 @@ pub(crate) fn request_refresh() -> Result<(), &'static str> {
     crate::telemetry::debug_log(
         "[screen][veteran] Career Start Legacy Select query queued on game main thread",
     );
-    unsafe { schedule(thread, query_veterans_on_main_thread) };
-    Ok(())
+    crate::runtime::schedule_on_main(query_veterans_on_main_thread)
 }
 
 pub(crate) fn request_select(
@@ -166,17 +154,8 @@ pub(crate) fn request_select(
         return Err("selected veteran is not in the current Legacy Select list; refresh veterans");
     }
 
-    let get_api = *GET_API.get().ok_or("Hachimi API is not initialized")?;
-    let get_main_thread: GetMainThreadFn = unsafe {
-        load_api(get_api, "il2cpp_get_main_thread").ok_or("main thread API unavailable")?
-    };
-    let schedule: ScheduleOnThreadFn = unsafe {
-        load_api(get_api, "il2cpp_schedule_on_thread").ok_or("thread scheduler unavailable")?
-    };
-    let thread = unsafe { get_main_thread() };
-    if thread.is_null() {
-        return Err("game main thread unavailable");
-    }
+    GET_API.get().ok_or("Hachimi API is not initialized")?;
+    crate::runtime::main_thread_ready()?;
     let mut pending = PENDING_SELECTIONS
         .get_or_init(|| Mutex::new(VecDeque::new()))
         .lock()
@@ -191,8 +170,7 @@ pub(crate) fn request_select(
         "[screen][veteran] selection queued: source={source:?}, trained_chara_id={}, viewer_id={}, event_rental={}, slot={}",
         key.trained_chara_id, key.viewer_id, key.is_event_rental, slot + 1,
     ));
-    unsafe { schedule(thread, process_pending_selections) };
-    Ok(())
+    crate::runtime::schedule_on_main(process_pending_selections)
 }
 
 pub(crate) fn legacy_select_step_is_active() -> bool {
@@ -297,7 +275,6 @@ unsafe extern "C" fn process_pending_selections() {
     }
 }
 
-/// Reads the veteran lists of the open selection screen.
 unsafe fn query_live_lists() -> Result<LiveLists, &'static str> {
     crate::telemetry::debug_log("[screen][veteran] query: resolving Career Start controller");
     let (controller, controller_class) = trainees::current_career_controller()?;

@@ -1,5 +1,3 @@
-//! Trainee list and trainee selection.
-
 use std::ffi::CString;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -50,17 +48,8 @@ pub(crate) fn active_trainees() -> Result<Vec<TraineeChoice>, &'static str> {
 }
 
 pub(crate) fn request_refresh() -> Result<(), &'static str> {
-    let get_api = *GET_API.get().ok_or("Hachimi API is not initialized")?;
-    let get_main_thread: GetMainThreadFn = unsafe {
-        load_api(get_api, "il2cpp_get_main_thread").ok_or("main thread API unavailable")?
-    };
-    let schedule: ScheduleOnThreadFn = unsafe {
-        load_api(get_api, "il2cpp_schedule_on_thread").ok_or("thread scheduler unavailable")?
-    };
-    let thread = unsafe { get_main_thread() };
-    if thread.is_null() {
-        return Err("game main thread unavailable");
-    }
+    GET_API.get().ok_or("Hachimi API is not initialized")?;
+    crate::runtime::main_thread_ready()?;
     if TRAINEES_STATE.load(Ordering::Acquire) == 2 {
         return Ok(());
     }
@@ -69,8 +58,7 @@ pub(crate) fn request_refresh() -> Result<(), &'static str> {
         *error = None;
     }
     crate::telemetry::debug_log("[screen][trainee] trainee list query queued on game main thread");
-    unsafe { schedule(thread, query_trainees_on_main_thread) };
-    Ok(())
+    crate::runtime::schedule_on_main(query_trainees_on_main_thread)
 }
 
 pub(crate) fn request_select(card_id: i32) -> Result<(), &'static str> {
@@ -78,17 +66,8 @@ pub(crate) fn request_select(card_id: i32) -> Result<(), &'static str> {
     if !available.iter().any(|trainee| trainee.card_id == card_id) {
         return Err("selected trainee is not in the current trainee list; refresh the list");
     }
-    let get_api = *GET_API.get().ok_or("Hachimi API is not initialized")?;
-    let get_main_thread: GetMainThreadFn = unsafe {
-        load_api(get_api, "il2cpp_get_main_thread").ok_or("main thread API unavailable")?
-    };
-    let schedule: ScheduleOnThreadFn = unsafe {
-        load_api(get_api, "il2cpp_schedule_on_thread").ok_or("thread scheduler unavailable")?
-    };
-    let thread = unsafe { get_main_thread() };
-    if thread.is_null() {
-        return Err("game main thread unavailable");
-    }
+    GET_API.get().ok_or("Hachimi API is not initialized")?;
+    crate::runtime::main_thread_ready()?;
     PENDING_CARD_ID.store(card_id, Ordering::Release);
     SELECTION_STATUS.store(1, Ordering::Release);
     if let Ok(mut error) = SELECTION_ERROR.get_or_init(|| Mutex::new(None)).lock() {
@@ -97,8 +76,7 @@ pub(crate) fn request_select(card_id: i32) -> Result<(), &'static str> {
     crate::telemetry::debug_log(&format!(
         "[screen][trainee] card selection queued: card_id={card_id}",
     ));
-    unsafe { schedule(thread, select_trainee_on_main_thread) };
-    Ok(())
+    crate::runtime::schedule_on_main(select_trainee_on_main_thread)
 }
 
 pub(crate) fn selected_card_id() -> i32 {

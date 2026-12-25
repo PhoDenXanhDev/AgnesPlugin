@@ -1,5 +1,3 @@
-//! UI Map (debug): groups Controller snapshots per screen to list every clickable path.
-
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -202,7 +200,6 @@ fn ingest(map: &mut Map, key: &str, snap: &Value) -> Value {
     summary
 }
 
-/// Monitor thread: captures new screens automatically while recording.
 pub(super) fn tick() {
     if !super::click_log::recording() {
         return;

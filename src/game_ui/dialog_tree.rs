@@ -1,5 +1,3 @@
-//! Dialog Trace and shared UI tree access (`Rt`): read and act on Unity UI nodes.
-
 use std::collections::{HashMap, HashSet};
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -60,7 +58,6 @@ pub(crate) struct DialogTraceSummary {
 }
 
 #[derive(Clone, Debug)]
-
 #[cfg_attr(not(feature = "debug-api"), allow(dead_code))]
 struct DialogTraceRecord {
     summary: DialogTraceSummary,
@@ -392,7 +389,8 @@ unsafe fn shallow_fields(rt: &mut Rt, obj: *mut c_void, stop_at_engine: bool) ->
     Value::Object(out)
 }
 
-/// Reads one field by IL2CPP type. Value-type generic instances are inline data, not pointers.
+/// Reads one field by IL2CPP type. A value-type generic instance (Nullable, ValueTuple, KeyValuePair)
+/// holds inline data: reading it as a pointer crashes the game.
 unsafe fn read_field(rt: &mut Rt, base: *const u8, offset: usize, ty: *const c_void) -> Value {
     if ty.is_null() || offset == 0 {
         return Value::Null;
@@ -439,8 +437,6 @@ unsafe fn read_field(rt: &mut Rt, base: *const u8, offset: usize, ty: *const c_v
             }
         }
         0x12 | 0x15 | 0x1c | 0x1d | 0x14 => {
-            // SAFETY: GENERICINST can be a struct (Nullable, ValueTuple, KeyValuePair): the field
-            // then holds inline data, and reading it as a pointer crashes the game.
             let declared = (rt.class_from_type)(ty);
             if !declared.is_null() && (rt.class_is_valuetype)(declared) {
                 return json!({ "$struct": rt.class_full_name(declared) });
@@ -489,7 +485,7 @@ unsafe fn vec_json(p: *const u8, n: usize) -> Value {
     Value::Array(items)
 }
 
-/// Serializes one component's readable fields.
+/// Serializes the readable fields of one component, with extra handling for the known UI types.
 unsafe fn component_json(rt: &mut Rt, component: *mut c_void) -> Value {
     let class = (rt.object_get_class)(component);
     let full = rt.class_full_name(class);
@@ -637,7 +633,7 @@ pub(super) unsafe fn world_rect_raw(rt: &mut Rt, transform: *mut c_void) -> Opti
     Some([x0, y0, x1, y1])
 }
 
-/// Recursive capture of a UI subtree.
+/// Captures a UI subtree, limited in depth and node count.
 unsafe fn walk(
     rt: &mut Rt,
     transform: *mut c_void,
@@ -818,7 +814,6 @@ fn collect_texts(node: &Value, out: &mut Vec<String>) {
     }
 }
 
-/// Captures the full tree of one open dialog and stores it as JSON.
 unsafe fn capture(p: &Pending) -> Result<(DialogTraceSummary, Value), String> {
     let api = API.ok_or("API not ready")?;
     let mut guard = RT.lock().unwrap_or_else(|e| e.into_inner());

@@ -119,3 +119,13 @@ fn plan_restores_only_when_something_was_changed() {
     assert_eq!(plan(game, None, Some(game)), Step::Nothing);
     assert_eq!(plan(game, None, None), Step::Nothing);
 }
+
+#[test]
+fn settings_without_android_code_are_hidden_there_only() {
+    let hidden: Vec<&str> = KNOBS.iter().filter(|k| !k.exists_in(true)).map(|k| k.id).collect();
+    assert_eq!(
+        hidden,
+        ["texture_quality", "anisotropic", "lod_bias", "max_lod", "skin_weights", "particle_raycast_budget"]
+    );
+    assert!(KNOBS.iter().all(|k| k.exists_in(false)));
+}

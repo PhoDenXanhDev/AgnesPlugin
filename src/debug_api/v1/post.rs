@@ -1,5 +1,3 @@
-//! `POST /api/v1/*`: game actions from loopback JSON requests only.
-
 use std::io;
 
 use serde_json::Value;

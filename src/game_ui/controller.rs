@@ -1,5 +1,3 @@
-//! Controller: tracks the game UI state for external tools and performs UI actions.
-
 use std::collections::VecDeque;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -392,7 +390,6 @@ pub(super) unsafe fn screen_and_loading_main() -> Result<(Vec<String>, Vec<Strin
     Ok((state.lines, busy))
 }
 
-/// Diffs the new UI state against the previous one and records events.
 fn apply(raw: RawState) {
     let dialogs = game_dialogs();
     let toast = LAST_TOAST.lock().unwrap_or_else(|e| e.into_inner()).clone();

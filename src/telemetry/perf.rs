@@ -1,5 +1,3 @@
-//! Measures the plugin's main-thread cost.
-
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};

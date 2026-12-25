@@ -1,5 +1,3 @@
-//! Replays a request through the game's own `Cute.Http.WWWRequest`.
-
 use std::collections::VecDeque;
 use std::ffi::{c_char, c_void, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -36,9 +34,6 @@ static QUEUE: OnceLock<mpsc::SyncSender<Job>> = OnceLock::new();
 static MAIN_JOBS: Mutex<VecDeque<MainJob>> = Mutex::new(VecDeque::new());
 
 pub(crate) type Responder = Box<dyn FnOnce(Result<ReplayResult, ReplayError>) + Send>;
-type FnGetMainThread = unsafe extern "C" fn() -> *mut c_void;
-type FnScheduleOnThread = unsafe extern "C" fn(*mut c_void, unsafe extern "C" fn());
-
 type MainJob = Box<dyn FnOnce() + Send>;
 type FnGetMethod = unsafe extern "C" fn(*mut c_void, *const c_char, i32) -> *const c_void;
 type FnCreateArray = unsafe extern "C" fn(*mut c_void, usize) -> *mut c_void;
@@ -248,6 +243,7 @@ impl<'a> MpReader<'a> {
         self.take(length)
     }
 
+    /// Skips one MessagePack value. `None`: damaged data or nested deeper than 32 levels.
     fn skip(&mut self, depth: u32) -> Option<()> {
         if depth > 32 {
             return None;
@@ -364,7 +360,7 @@ fn worker(receiver: mpsc::Receiver<Job>) {
     }
 }
 
-/// Validates the input and filters headers. Does not touch the game.
+/// Validates the input and filters the headers. Does not touch the game.
 fn prepare(request: &ReplayRequest) -> Result<Prepared, ReplayError> {
     let url = request.url.trim().to_string();
     if !(url.starts_with("http://") || url.starts_with("https://")) || url.contains('\0') {
@@ -447,18 +443,7 @@ unsafe extern "C" fn drain_main_jobs() {
 fn run_on_main<T: Send + 'static>(
     job: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, ReplayError> {
-    let api = unsafe { API }.ok_or_else(|| internal("Hachimi API not initialized"))?;
-    let (get_main_thread, schedule) = unsafe {
-        let get_main_thread: FnGetMainThread =
-            std::mem::transmute(require(&api, "il2cpp_get_main_thread").map_err(internal)?);
-        let schedule: FnScheduleOnThread =
-            std::mem::transmute(require(&api, "il2cpp_schedule_on_thread").map_err(internal)?);
-        (get_main_thread, schedule)
-    };
-    let main_thread = unsafe { get_main_thread() };
-    if main_thread.is_null() {
-        return Err(internal("the game's main thread is not ready"));
-    }
+    crate::runtime::main_thread_ready().map_err(internal)?;
 
     let (sender, receiver) = mpsc::channel();
     let cancelled = Arc::new(AtomicBool::new(false));
@@ -472,7 +457,10 @@ fn run_on_main<T: Send + 'static>(
             }
             let _ = sender.send(job());
         }));
-    unsafe { schedule(main_thread, drain_main_jobs) };
+    if let Err(error) = crate::runtime::schedule_on_main(drain_main_jobs) {
+        cancelled.store(true, Ordering::Release);
+        return Err(internal(error));
+    }
 
     match receiver.recv_timeout(MAIN_THREAD_TIMEOUT) {
         Ok(value) => Ok(value),

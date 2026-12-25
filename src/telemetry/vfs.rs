@@ -1,5 +1,3 @@
-//! Resource and campaign values captured from the game.
-
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -184,8 +182,6 @@ pub(crate) unsafe fn capture_campaign_list(list: *mut c_void) {
     }
 }
 
-/// Runs the game's active-campaign filter for every category, effect and target found in the master
-/// table.
 pub(crate) unsafe fn refresh_active_campaigns(master: *mut c_void) {
     let get_targets = MASTER_CAMPAIGN_TARGET_LIST.load(Ordering::Relaxed);
     let get_active = MASTER_CAMPAIGN_ACTIVE_LIST.load(Ordering::Relaxed);

@@ -1,5 +1,3 @@
-//! Screen detection and career setup screen actions.
-
 use std::ffi::{c_char, c_void, CString};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
@@ -63,8 +61,6 @@ type ChangeViewFn =
 type ClassGetNameFn = unsafe extern "C" fn(*mut c_void) -> *const c_char;
 type StaticObjectFn = unsafe extern "C" fn() -> *mut c_void;
 type FooterClickFn = unsafe extern "C" fn(*mut c_void, i32);
-type GetMainThreadFn = unsafe extern "C" fn() -> *mut c_void;
-type ScheduleOnThreadFn = unsafe extern "C" fn(*mut c_void, unsafe extern "C" fn());
 
 #[repr(C)]
 struct MethodInfoLayout {
@@ -286,17 +282,8 @@ pub(crate) fn goto_career_start() -> Result<(), &'static str> {
         }
         let method: StaticVoidFn = get_method(class, "ChangeSingleModeView", 0)
             .ok_or("HomeTrainingButton.ChangeSingleModeView was not found")?;
-        let get_main_thread: GetMainThreadFn = load_api(get_api, "il2cpp_get_main_thread")
-            .ok_or("il2cpp_get_main_thread is unavailable")?;
-        let schedule_on_thread: ScheduleOnThreadFn = load_api(get_api, "il2cpp_schedule_on_thread")
-            .ok_or("il2cpp_schedule_on_thread is unavailable")?;
-        let main_thread = get_main_thread();
-        if main_thread.is_null() {
-            return Err("IL2CPP main thread is unavailable");
-        }
         CAREER_START_METHOD.store(method as usize, Ordering::Release);
-        schedule_on_thread(main_thread, run_career_start_on_main_thread);
-        Ok(())
+        crate::runtime::schedule_on_main(run_career_start_on_main_thread)
     }
 }
 
@@ -316,28 +303,11 @@ unsafe extern "C" fn run_career_start_on_main_thread() {
 }
 
 pub(crate) fn request_home_career_button_click() -> Result<(), &'static str> {
-    let result: Result<(), &'static str> = (|| {
-        let get_api = *GET_API.get().ok_or("Hachimi API is not initialized")?;
-        let get_main_thread: GetMainThreadFn = unsafe {
-            load_api(get_api, "il2cpp_get_main_thread").ok_or("main thread API unavailable")?
-        };
-        let schedule: ScheduleOnThreadFn = unsafe {
-            load_api(get_api, "il2cpp_schedule_on_thread").ok_or("thread scheduler unavailable")?
-        };
-        let thread = unsafe { get_main_thread() };
-        if thread.is_null() {
-            return Err("game main thread unavailable");
-        }
-
-        crate::telemetry::debug_log(
-            "[screen][career-click] scheduling HomeTrainingButton.OnClick on game main thread",
-        );
-        unsafe {
-            schedule(thread, run_home_career_button_click_on_main_thread);
-        }
-        Ok(())
-    })();
-    result
+    GET_API.get().ok_or("Hachimi API is not initialized")?;
+    crate::telemetry::debug_log(
+        "[screen][career-click] scheduling HomeTrainingButton.OnClick on game main thread",
+    );
+    crate::runtime::schedule_on_main(run_home_career_button_click_on_main_thread)
 }
 
 unsafe extern "C" fn run_home_career_button_click_on_main_thread() {
@@ -356,7 +326,7 @@ unsafe extern "C" fn run_home_career_button_click_on_main_thread() {
     }
 }
 
-/// Presses the Career button on Home through the game UI.
+/// Presses the Career button on Home through its own handler, after checking that Home is really shown.
 unsafe fn click_home_career_button() -> Result<(), &'static str> {
     let scene = scene_api().ok_or("SceneManager API unavailable")?;
     let manager = (scene.get_singleton)(scene.manager_class as *mut c_void);
@@ -466,28 +436,11 @@ unsafe fn click_home_career_button() -> Result<(), &'static str> {
 }
 
 pub(crate) fn request_force_home_hub() -> Result<(), &'static str> {
-    let result: Result<(), &'static str> = (|| {
-        let get_api = *GET_API.get().ok_or("Hachimi API is not initialized")?;
-        let get_main_thread: GetMainThreadFn = unsafe {
-            load_api(get_api, "il2cpp_get_main_thread").ok_or("main thread API unavailable")?
-        };
-        let schedule: ScheduleOnThreadFn = unsafe {
-            load_api(get_api, "il2cpp_schedule_on_thread").ok_or("thread scheduler unavailable")?
-        };
-        let thread = unsafe { get_main_thread() };
-        if thread.is_null() {
-            return Err("game main thread unavailable");
-        }
-
-        crate::telemetry::debug_log(
-            "[screen][force-home] scheduling forced HomeHub navigation on game main thread",
-        );
-        unsafe {
-            schedule(thread, run_force_home_hub_on_main_thread);
-        }
-        Ok(())
-    })();
-    result
+    GET_API.get().ok_or("Hachimi API is not initialized")?;
+    crate::telemetry::debug_log(
+        "[screen][force-home] scheduling forced HomeHub navigation on game main thread",
+    );
+    crate::runtime::schedule_on_main(run_force_home_hub_on_main_thread)
 }
 
 fn home_tab_of_class(class: &str) -> Option<(&'static str, i32)> {
@@ -685,7 +638,16 @@ pub(crate) unsafe fn scene_view_ids() -> Option<(i32, i32)> {
     Some(((api.get_scene_id)(manager), (api.get_view_id)(manager)))
 }
 
-/// Describes the current scene, view and open dialogs as text lines.
+#[cfg(windows)]
+pub(crate) unsafe fn view_controller() -> Option<(i32, *mut c_void)> {
+    let api = scene_api()?;
+    let manager = (api.get_singleton)(api.manager_class as *mut c_void);
+    if manager.is_null() {
+        return None;
+    }
+    Some(((api.get_view_id)(manager), (api.get_view_controller)(manager)))
+}
+
 pub(crate) fn current_screen_lines() -> Vec<String> {
     let Some(api) = scene_api() else {
         return vec!["SceneManager API not ready".to_owned()];

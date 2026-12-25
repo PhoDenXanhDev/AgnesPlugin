@@ -1,5 +1,3 @@
-//! Daily mission requests sent through `agnes_request`.
-
 use std::sync::Mutex;
 
 use serde_json::{json, Map, Value};

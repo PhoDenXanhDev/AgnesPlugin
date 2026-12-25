@@ -1,5 +1,3 @@
-//! Captures Independent Training agendas from server responses.
-
 use std::collections::BTreeMap;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicI32, AtomicUsize, Ordering};

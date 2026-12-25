@@ -1,5 +1,3 @@
-//! Daily missions: `missions/daily`, `daily/status` and `daily/relogin`.
-
 use std::ffi::c_void;
 
 use serde_json::{json, Value};

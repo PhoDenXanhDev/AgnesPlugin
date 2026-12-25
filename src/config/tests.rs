@@ -108,7 +108,7 @@ fn migrate_upgrades_old_file_keeping_user_values_and_backing_up() {
         .keys()
         .map(String::as_str)
         .collect();
-    assert_eq!(keys, ["backend", "bind_port", "camera", "graphics", "transport_trace"]);
+    assert_eq!(keys, ["backend", "bind_port", "camera", "graphics", "skins", "transport_trace"]);
 
     assert_eq!(value["bind_port"], 2500);
     assert_eq!(value["transport_trace"], "pause");

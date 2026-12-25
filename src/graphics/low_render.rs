@@ -1,5 +1,3 @@
-//! Low render mode: turns off the game's 3D cameras and keeps the UI cameras.
-
 use std::ffi::{c_void, CString};
 use std::sync::Mutex;
 
@@ -20,7 +18,7 @@ pub(crate) const UI_ONLY_MASK: u32 = (1 << 5) | (1 << 17) | (1 << 20) | (1 << 21
 pub(crate) const PORTRAIT_MASK: u32 = 1 << 15;
 
 static FNS: Mutex<Option<Option<Fns>>> = Mutex::new(None);
-static STATE: Mutex<State> = Mutex::new(State { disabled: Vec::new(), last: None, logged: Vec::new() });
+static STATE: Mutex<State> = Mutex::new(State { disabled: Vec::new(), fps: FpsMeter { from: None, value: None }, logged: Vec::new() });
 static UI_LOOKUP: Mutex<Option<Option<UiLookup>>> = Mutex::new(None);
 
 type StaticObjFn = unsafe extern "C" fn(*const c_void) -> *mut c_void;
@@ -51,8 +49,29 @@ struct Fns {
 
 struct State {
     disabled: Vec<u32>,
-    last: Option<(std::time::Instant, i32)>,
+    fps: FpsMeter,
     logged: Vec<String>,
+}
+
+struct FpsMeter {
+    from: Option<(std::time::Instant, i32)>,
+    value: Option<f32>,
+}
+
+impl FpsMeter {
+    fn measure(&mut self, now: std::time::Instant, frame: i32) -> Option<f32> {
+        match self.from {
+            Some((t, n)) if frame >= n => {
+                let secs = now.duration_since(t).as_secs_f32();
+                if secs > 0.05 {
+                    self.value = Some((frame - n) as f32 / secs);
+                    self.from = Some((now, frame));
+                }
+            }
+            _ => self.from = Some((now, frame)),
+        }
+        self.value
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -172,8 +191,8 @@ unsafe fn target(f: &Fns, handle: u32) -> Option<*mut c_void> {
     (!cam.is_null() && (f.alive)(cam, std::ptr::null())).then_some(cam)
 }
 
-/// One main-thread pass: turns off new 3D cameras and turns back on cameras that no longer need it.
-/// Returns (cameras off, FPS).
+/// Turns off new 3D cameras and turns back on those that no longer need it. Returns the number of
+/// cameras off and the measured FPS.
 pub(crate) unsafe fn tick_on_main(on: bool, keep_portraits: bool) -> (u64, Option<f32>) {
     let api = crate::telemetry::API;
     let Some(api) = api.as_ref() else { return (0, None) };
@@ -235,19 +254,11 @@ pub(crate) unsafe fn tick_on_main(on: bool, keep_portraits: bool) -> (u64, Optio
         debug_log(if was { "[render] low render: all cameras restored" } else { "[render] low render: cameras disabled" });
     }
 
-    let fps = f.frame_count.and_then(|fc| {
-        let now = (std::time::Instant::now(), fc(std::ptr::null()));
-        let prev = st.last.replace(now);
-        prev.and_then(|(t, n)| {
-            let secs = now.0.duration_since(t).as_secs_f32();
-            (secs > 0.05 && now.1 >= n).then(|| (now.1 - n) as f32 / secs)
-        })
-    });
+    let fps = f.frame_count.and_then(|fc| st.fps.measure(std::time::Instant::now(), fc(std::ptr::null())));
     (st.disabled.len() as u64, fps)
 }
 
 #[cfg(feature = "debug-api")]
-
 pub(crate) fn hook_calls() -> serde_json::Value {
     serde_json::json!({ "disabled_cameras": STATE.lock().map(|s| s.disabled.len()).unwrap_or(0) })
 }

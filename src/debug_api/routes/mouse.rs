@@ -1,5 +1,3 @@
-//! Dashboard routes: Mouse button-to-handler scan.
-
 use std::io;
 use std::thread;
 

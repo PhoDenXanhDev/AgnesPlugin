@@ -1,5 +1,3 @@
-//! Dashboard `/html/*` routes, one file per feature.
-
 pub(super) mod controller;
 pub(super) mod dialog;
 pub(super) mod mouse;

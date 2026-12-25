@@ -1,5 +1,3 @@
-//! Click Log (debug): records which UI node a real click hit and what it caused.
-
 use std::collections::VecDeque;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -130,8 +128,6 @@ pub(super) fn on_click(this: usize, hook: &'static str) {
     });
 }
 
-/// Describes the clicked node: class, kind, canvas/path/ip like a Controller snapshot, label and
-/// component.
 unsafe fn describe(rt: &mut Rt, comp: *mut c_void) -> Result<Value, String> {
     if !alive(comp) {
         return Err("button was destroyed".into());
@@ -208,7 +204,6 @@ unsafe fn describe(rt: &mut Rt, comp: *mut c_void) -> Result<Value, String> {
     }))
 }
 
-/// Visible text in the node and its children.
 unsafe fn texts_under(
     rt: &mut Rt,
     t: *mut c_void,

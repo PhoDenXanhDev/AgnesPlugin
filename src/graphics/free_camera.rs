@@ -1,5 +1,3 @@
-//! Free camera and race first-person camera (Camera tab).
-
 use std::ffi::{c_void, CString};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -60,6 +58,8 @@ pub(crate) const CONTROL_KEYS: [u16; 17] = [
     VK_CONTROL,
     VK_LCONTROL,
 ];
+
+const FREE_MODE: bool = cfg!(windows);
 
 const NEAR_FIRST_PERSON: f32 = 0.03;
 const NEAR_FREE: f32 = 0.1;
@@ -160,6 +160,7 @@ static STATE: Mutex<State> = Mutex::new(State {
     fields: Vec::new(),
 });
 
+#[cfg(windows)]
 extern "system" {
     fn GetAsyncKeyState(vk: i32) -> i16;
     fn GetForegroundWindow() -> *mut c_void;
@@ -293,8 +294,12 @@ pub(crate) fn wanted() -> bool {
     WANTED.load(Ordering::Relaxed)
 }
 
+fn mode_allowed(mode: Mode, free_mode: bool) -> bool {
+    free_mode || mode == Mode::FirstPerson
+}
+
 pub(crate) fn effective() -> bool {
-    WANTED.load(Ordering::Relaxed) && !BLOCK_HACHIMI.load(Ordering::Relaxed) && !BLOCK_LOW_RENDER.load(Ordering::Relaxed)
+    WANTED.load(Ordering::Relaxed) && mode_allowed(mode(), FREE_MODE) && !BLOCK_HACHIMI.load(Ordering::Relaxed) && !BLOCK_LOW_RENDER.load(Ordering::Relaxed)
 }
 
 pub(crate) fn blocked_by_hachimi() -> bool {
@@ -360,6 +365,43 @@ pub(crate) fn set_mode(mode: Mode) {
             Mode::FirstPerson => "[freecam] mode: first person",
         });
     }
+}
+
+pub(crate) fn step_character(step: i32) {
+    PENDING_STEP.store(step, Ordering::Relaxed);
+    post_sync();
+}
+
+pub(crate) fn first_person_running() -> bool {
+    effective() && first_person_available() && mode() == Mode::FirstPerson
+}
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) fn first_person_on() -> bool {
+    wanted() && mode() == Mode::FirstPerson
+}
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) fn set_first_person(on: bool) {
+    if !on {
+        set_wanted(false);
+        set_mode(Mode::Free);
+    } else if first_person_available() {
+        set_mode(Mode::FirstPerson);
+        set_wanted(true);
+    }
+}
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) fn first_person_in_races() -> bool {
+    auto_in_race() && race_first_person()
+}
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) fn set_first_person_in_races(on: bool) {
+    AUTO_IN_RACE.store(on, Ordering::Relaxed);
+    RACE_FIRST_PERSON.store(on, Ordering::Relaxed);
+    save_settings();
 }
 
 pub(crate) fn flip() -> bool {
@@ -465,8 +507,20 @@ pub(crate) fn race_transition(
     act
 }
 
-pub(crate) fn race_running(in_race_view: bool, state: Option<i32>) -> bool {
-    in_race_view && state.is_none_or(|s| (RACE_STATE_GATE_IN..RACE_STATE_RESULT).contains(&s))
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum RaceState {
+    Unreadable,
+    NotReady,
+    At(i32),
+}
+
+pub(crate) fn race_running(in_race_view: bool, state: RaceState) -> bool {
+    in_race_view
+        && match state {
+            RaceState::Unreadable => true,
+            RaceState::NotReady => false,
+            RaceState::At(s) => (RACE_STATE_GATE_IN..RACE_STATE_RESULT).contains(&s),
+        }
 }
 
 fn race_state_name(state: i32) -> &'static str {
@@ -511,13 +565,22 @@ pub(crate) fn set_speeds(move_speed: f32, look_speed: f32) {
 }
 
 pub(crate) fn set_blocks(hachimi_free_camera: bool, low_render: bool) {
-    if BLOCK_HACHIMI.swap(hachimi_free_camera, Ordering::Relaxed) != hachimi_free_camera && hachimi_free_camera && wanted() {
-        debug_log("[freecam] Hachimi Free Camera is on: plugin free camera paused");
+    BLOCK_HACHIMI.store(hachimi_free_camera, Ordering::Relaxed);
+    if hachimi_wins() && wanted() {
+        debug_log("[freecam] Hachimi's free camera is on: turning the plugin's off");
+        set_wanted(false);
     }
     BLOCK_LOW_RENDER.store(low_render, Ordering::Relaxed);
 }
 
+fn hachimi_wins() -> bool {
+    cfg!(not(target_os = "android")) && blocked_by_hachimi()
+}
+
 pub(crate) fn set_wanted(on: bool) {
+    if on && hachimi_wins() {
+        return;
+    }
     if WANTED.swap(on, Ordering::Relaxed) == on {
         return;
     }
@@ -525,14 +588,22 @@ pub(crate) fn set_wanted(on: bool) {
     post_sync();
     debug_log(if on { "[freecam] on" } else { "[freecam] off" });
     if on && !HOOK_TRIED.load(Ordering::Relaxed) {
-        crate::runtime::post_to_main(|| unsafe {
-            if !HOOK_TRIED.swap(true, Ordering::AcqRel) {
-                let api = crate::telemetry::API;
-                if let Some(api) = api.as_ref() {
-                    install(api);
-                }
-            }
-        });
+        crate::runtime::post_to_main(|| unsafe { install_once() });
+    }
+}
+
+unsafe fn install_once() {
+    let api = crate::telemetry::API;
+    let Some(api) = api.as_ref() else { return };
+    if !HOOK_TRIED.swap(true, Ordering::AcqRel) {
+        install(api);
+    }
+}
+
+#[cfg(windows)]
+pub(super) fn need_hook() {
+    if !HOOK_TRIED.load(Ordering::Relaxed) {
+        crate::runtime::post_to_main(|| unsafe { install_once() });
     }
 }
 
@@ -616,10 +687,12 @@ unsafe fn object_name(f: &Fns, obj: *mut c_void) -> String {
     }
 }
 
+#[cfg(windows)]
 fn key_down(vk: u16) -> bool {
     unsafe { GetAsyncKeyState(vk as i32) as u16 & 0x8000 != 0 }
 }
 
+#[cfg(windows)]
 fn keyboard_ours() -> bool {
     if crate::overlay::is_typing() {
         return false;
@@ -635,6 +708,7 @@ fn keyboard_ours() -> bool {
     }
 }
 
+#[cfg(windows)]
 fn read_input() -> Input {
     let axis = |pos: u16, neg: u16| (key_down(pos) as i32 - key_down(neg) as i32) as f32;
     Input {
@@ -646,6 +720,21 @@ fn read_input() -> Input {
         fov: axis(KEY_FOV_WIDE, KEY_FOV_NARROW),
         fast: key_down(VK_SHIFT),
     }
+}
+
+#[cfg(not(windows))]
+fn key_down(_vk: u16) -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+fn keyboard_ours() -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+fn read_input() -> Input {
+    Input::default()
 }
 
 unsafe fn is_rig(f: &Fns, st: &mut State, cam: *mut c_void) -> bool {
@@ -789,7 +878,6 @@ unsafe fn hide_heads(f: &Fns, st: &mut State, model: usize) {
     }
 }
 
-/// Picks or keeps the first-person character. `step` is -1, 0 or +1.
 unsafe fn update_target(f: &Fns, st: &mut State, step: i32) {
     let all = models(f, st);
     let list: Vec<usize> = all.into_iter().filter(|m| is_race_model(f, st, *m)).collect();
@@ -895,28 +983,34 @@ fn post_sync() {
     }
 }
 
-/// Main thread, outside rendering (every 500 ms and on mode changes): tracks race state, picks the
-/// first-person character and hides or shows heads.
-// SAFETY: Scene changes (SetActive, FindTransform) must not run inside PreCull: the engine is
-// iterating cameras and renderers there.
+/// Tracks the race state, picks the first-person character and hides or shows heads. Runs outside
+/// rendering: SetActive inside PreCull breaks the engine while it iterates cameras and renderers.
 pub(crate) fn sync_on_main() {
     let _ = std::panic::catch_unwind(|| unsafe {
         let ids = crate::screen::scene_view_ids();
         let in_race_view = ids == Some((SCENE_RACE, VIEW_RACE_MAIN));
+        if in_race_view && watching() {
+            install_once();
+        }
         let state = if in_race_view {
             let mut st = STATE.lock().unwrap_or_else(|e| e.into_inner());
             match st.fns {
                 Some(f) => race_state(&f, &mut st),
-                None => None,
+                None => RaceState::Unreadable,
             }
         } else {
-            None
+            RaceState::NotReady
         };
-        let logged = state.unwrap_or(i32::MIN);
+        let logged = match state {
+            RaceState::At(s) => s,
+            RaceState::NotReady => i32::MIN,
+            RaceState::Unreadable => i32::MAX,
+        };
         if in_race_view && LAST_RACE_STATE.swap(logged, Ordering::Relaxed) != logged {
             match state {
-                Some(s) => debug_log(&format!("[freecam] race state: {} ({s})", race_state_name(s))),
-                None => debug_log("[freecam] race state: unknown (view only)"),
+                RaceState::At(s) => debug_log(&format!("[freecam] race state: {} ({s})", race_state_name(s))),
+                RaceState::NotReady => debug_log("[freecam] race state: not ready"),
+                RaceState::Unreadable => debug_log("[freecam] race state: unreadable (view only)"),
             }
         } else if !in_race_view {
             LAST_RACE_STATE.store(i32::MIN, Ordering::Relaxed);
@@ -929,7 +1023,7 @@ pub(crate) fn sync_on_main() {
             was,
             in_race,
             race_first_person(),
-            auto_in_race(),
+            auto_in_race() && !hachimi_wins(),
             wanted(),
             AUTO_ON.load(Ordering::Relaxed),
             finished_fp,
@@ -975,16 +1069,16 @@ pub(crate) fn sync_on_main() {
     });
 }
 
-unsafe fn race_state(f: &Fns, st: &mut State) -> Option<i32> {
+unsafe fn race_state(f: &Fns, st: &mut State) -> RaceState {
     if f.race_manager_class == 0 {
-        return None;
+        return RaceState::Unreadable;
     }
     let manager = (f.singleton)(f.race_manager_class as *mut c_void);
     if manager.is_null() || !(f.alive)(manager, std::ptr::null()) {
-        return None;
+        return RaceState::NotReady;
     }
     if st.field_ptr(f, manager, "_fsm").is_null() {
-        return None;
+        return RaceState::NotReady;
     }
     let mut k = (f.get_class)(manager);
     let mut m: *mut c_void = std::ptr::null_mut();
@@ -993,18 +1087,18 @@ unsafe fn race_state(f: &Fns, st: &mut State) -> Option<i32> {
         k = (f.parent)(k);
     }
     if m.is_null() {
-        return None;
+        return RaceState::Unreadable;
     }
     let mut exc: *mut c_void = std::ptr::null_mut();
     let boxed = (f.invoke)(m, manager, std::ptr::null_mut(), &mut exc);
     if !exc.is_null() || boxed.is_null() {
-        return None;
+        return RaceState::NotReady;
     }
     let data = match f.unbox {
         Some(unbox) => unbox(boxed) as *const u8,
         None => (boxed as *const u8).add(0x10),
     };
-    Some(*(data as *const i32))
+    RaceState::At(*(data as *const i32))
 }
 
 unsafe fn changing_view(f: &Fns) -> bool {
@@ -1019,8 +1113,8 @@ unsafe fn changing_view(f: &Fns) -> bool {
     get(f.run_change_view) || get(f.run_change_scene)
 }
 
-/// Once per rendered frame: picks the primary camera, reads keys, steps the pose and computes the
-/// output pose.
+/// Once per rendered frame: picks the primary camera, reads the keys, steps the pose and computes the
+/// pose every camera gets in this frame.
 unsafe fn new_frame(f: &Fns, st: &mut State) {
     let now = std::time::Instant::now();
     let dt = st.last_frame_at.map_or(0.0, |t| now.duration_since(t).as_secs_f32());
@@ -1058,8 +1152,7 @@ unsafe fn new_frame(f: &Fns, st: &mut State) {
         set_mode(if mode() == Mode::Free { Mode::FirstPerson } else { Mode::Free });
     }
     if (prev_key || next_key) && mode() == Mode::FirstPerson {
-        PENDING_STEP.store(if next_key { 1 } else { -1 }, Ordering::Relaxed);
-        post_sync();
+        step_character(if next_key { 1 } else { -1 });
     }
     let (move_speed, look_speed) = speeds();
 
@@ -1130,8 +1223,7 @@ unsafe fn new_frame(f: &Fns, st: &mut State) {
     FOV_NOW.store(st.fov.map_or(0, f32::to_bits), Ordering::Relaxed);
 }
 
-/// Camera pre-cull hook: records the original camera state and applies the free camera pose, FOV
-/// and clip planes.
+/// Runs before a camera culls: records its original state, then applies the pose, FOV and clip planes.
 unsafe fn on_pre_cull(cam: *mut c_void) {
     let mut st = STATE.lock().unwrap_or_else(|e| e.into_inner());
     let Some(f) = st.fns else { return };
@@ -1201,6 +1293,8 @@ unsafe fn on_pre_cull(cam: *mut c_void) {
 }
 
 unsafe extern "C" fn fire_on_pre_cull(cam: *mut c_void, method: *const c_void) {
+    #[cfg(windows)]
+    let _ = std::panic::catch_unwind(|| super::custom_model::before_draw());
     let _ = std::panic::catch_unwind(|| on_pre_cull(cam));
     let orig = ORIG_PRECULL.load(Ordering::Acquire);
     if orig != 0 {

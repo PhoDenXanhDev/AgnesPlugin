@@ -1,5 +1,3 @@
-//! One plugin-to-Control session after the handshake.
-
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
@@ -93,7 +91,7 @@ impl<G: Game> Session<G> {
             .map_err(|e| format!("send failed: {e}"))
     }
 
-    /// Main session loop: reads Control requests, runs them and sends results and events.
+    /// Main session loop: reads requests, runs them and sends results and events until the link drops.
     fn serve(&mut self, rx: &Receiver<String>) -> String {
         let mut next_status = Instant::now();
         let mut last_rx = Instant::now();
@@ -156,8 +154,7 @@ impl<G: Game> Session<G> {
         }
     }
 
-    /// Sends status when `seq` changes or after a long silence; pushes snapshots while someone is
-    /// watching.
+    /// Sends the status when it changes or after a long silence, and snapshots while someone is watching.
     fn poll_status(&mut self) -> Result<(), String> {
         let state = self.game.state(self.last_seq);
         let seq = state.get("seq").and_then(Value::as_u64).unwrap_or(0);
@@ -286,7 +283,8 @@ impl<G: Game> Session<G> {
         Ok(())
     }
 
-    /// Runs one Control request.
+    /// Runs one Control request. UI actions are refused while a Mihono macro runs, and game commands go to
+    /// their own thread so the session keeps answering.
     fn handle(&mut self, text: &str) -> Result<(), String> {
         let req = match protocol::parse(text) {
             Ok(r) => r,

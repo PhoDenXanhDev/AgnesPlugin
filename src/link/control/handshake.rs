@@ -1,5 +1,3 @@
-//! Connects to AgnesControl and performs the `device_hello` handshake.
-
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::{Duration, Instant};
 
@@ -81,7 +79,8 @@ pub(crate) fn hostname() -> Option<String> {
     (!name.is_empty()).then_some(name)
 }
 
-/// Sends `device_hello` and reads the answer (device id, new token or a rejection code).
+/// Sends `device_hello` and waits for the answer: a device id with an optional new token, or a
+/// rejection code.
 pub(crate) fn hello(mut ws: Ws, steam_id: u64, cred: Credential, mihono: Value) -> Outcome {
     let mut payload = json!({
         "steam_id": steam_id.to_string(),

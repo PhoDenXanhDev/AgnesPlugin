@@ -1,5 +1,3 @@
-//! Secure random bytes from the OS (BCryptGenRandom).
-
 #[cfg(windows)]
 pub(crate) fn os_random(buffer: &mut [u8]) -> Result<(), String> {
     #[link(name = "bcrypt")]
@@ -15,8 +13,6 @@ pub(crate) fn os_random(buffer: &mut [u8]) -> Result<(), String> {
     const SYSTEM_PREFERRED_RNG: u32 = 0x2;
     let length = u32::try_from(buffer.len()).map_err(|_| "buffer too large".to_string())?;
 
-    // SAFETY: `buffer` is valid for `length` bytes and a null algorithm handle is allowed with this
-    // flag.
     let status = unsafe {
         BCryptGenRandom(
             std::ptr::null_mut(),

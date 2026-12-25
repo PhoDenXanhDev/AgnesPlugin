@@ -1,5 +1,3 @@
-//! Debug: captures the materials and shaders the game renders with.
-
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -36,8 +34,6 @@ type FnClassGetType = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
 type FnTypeGetObject = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
 type FnOverloadAddr =
     unsafe extern "C" fn(*mut c_void, *const c_char, *const i32, usize) -> *mut c_void;
-type FnGetMainThread = unsafe extern "C" fn() -> *mut c_void;
-type FnSchedule = unsafe extern "C" fn(*mut c_void, unsafe extern "C" fn());
 type ObjFn0 = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
 type IntFn0 = unsafe extern "C" fn(*mut c_void) -> i32;
 
@@ -322,7 +318,7 @@ pub(crate) unsafe fn install_shader_hooks(api: &Api) {
 }
 
 pub(crate) fn shaders_request_capture() -> Result<(), String> {
-    let api = unsafe { API }.ok_or_else(|| "plugin not ready (no API yet)".to_owned())?;
+    unsafe { API }.ok_or_else(|| "plugin not ready (no API yet)".to_owned())?;
     let now = now_millis();
     let proceed = with_state(|s| {
         if s.state == "pending" && now.saturating_sub(s.requested_ms) < 15_000 {
@@ -343,29 +339,12 @@ pub(crate) fn shaders_request_capture() -> Result<(), String> {
     }
     ARMED_UNTIL.store(now + GLOBAL_WINDOW_MS, Ordering::Relaxed);
 
-    std::thread::spawn(move || {
+    std::thread::spawn(|| {
         std::thread::sleep(std::time::Duration::from_millis(GLOBAL_WINDOW_MS + 100));
-        if let Err(error) = unsafe { schedule_on_main(&api) } {
-            fail(error);
+        if let Err(error) = crate::runtime::schedule_on_main(run_capture_on_main) {
+            fail(error.to_owned());
         }
     });
-    Ok(())
-}
-
-unsafe fn schedule_on_main(api: &Api) -> Result<(), String> {
-    use super::il2cpp_lookup::lookup;
-    let get_main: FnGetMainThread =
-        std::mem::transmute_copy(&(lookup(api, "il2cpp_get_main_thread") as usize));
-    let schedule: FnSchedule =
-        std::mem::transmute_copy(&(lookup(api, "il2cpp_schedule_on_thread") as usize));
-    if (get_main as usize) == 0 || (schedule as usize) == 0 {
-        return Err("missing il2cpp_get_main_thread / il2cpp_schedule_on_thread".to_owned());
-    }
-    let thread = get_main();
-    if thread.is_null() {
-        return Err("could not get the IL2CPP main thread".to_owned());
-    }
-    schedule(thread, run_capture_on_main);
     Ok(())
 }
 

@@ -124,16 +124,29 @@ fn race_transitions_follow_saved_settings() {
 }
 
 #[test]
+fn without_a_free_mode_only_first_person_moves_the_camera() {
+    assert!(mode_allowed(Mode::Free, true));
+    assert!(mode_allowed(Mode::FirstPerson, true));
+    assert!(!mode_allowed(Mode::Free, false));
+    assert!(mode_allowed(Mode::FirstPerson, false));
+}
+
+#[test]
 fn race_runs_from_gate_in_until_result_board() {
-    assert!(race_running(true, None));
     for s in [2, 3, 4, 5] {
-        assert!(race_running(true, Some(s)), "{s}");
+        assert!(race_running(true, RaceState::At(s)), "{s}");
     }
     for s in [-1, 0, 1, 6, 7, 8, 9] {
-        assert!(!race_running(true, Some(s)), "{s}");
+        assert!(!race_running(true, RaceState::At(s)), "{s}");
     }
-    assert!(!race_running(false, Some(4)));
-    assert!(!race_running(false, None));
+    assert!(!race_running(false, RaceState::At(4)));
+}
+
+#[test]
+fn a_race_that_is_still_loading_is_not_running() {
+    assert!(!race_running(true, RaceState::NotReady));
+    assert!(race_running(true, RaceState::Unreadable));
+    assert!(!race_running(false, RaceState::Unreadable));
 }
 
 #[test]

@@ -1,5 +1,3 @@
-//! Reads and writes graphics settings inside the game. Main thread only.
-
 use std::ffi::{c_void, CString};
 use std::sync::Mutex;
 
@@ -269,6 +267,8 @@ unsafe fn icall(resolve: Option<ResolveIcallFn>, name: &str) -> usize {
     resolve(name.as_ptr()) as usize
 }
 
+/// Binds every knob to a getter and setter: a Unity icall, a render pipeline property or a game field.
+/// What this game version does not have is logged and left unbound.
 unsafe fn resolve(api: &Api) -> Calls {
     let resolve_icall = {
         let p = il2cpp_lookup(api, "il2cpp_resolve_icall");
@@ -343,7 +343,7 @@ unsafe fn resolve(api: &Api) -> Calls {
                     }
                 }
             };
-            if binding.is_none() {
+            if binding.is_none() && knob.exists() {
                 missing.push(knob.id);
             }
             binding

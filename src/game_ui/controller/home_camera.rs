@@ -1,5 +1,3 @@
-//! Home camera swipe through the game's HomeCameraSwitcher.
-
 use super::*;
 
 pub(super) const CAMERA_AREAS: [&str; 3] = ["left", "center", "right"];

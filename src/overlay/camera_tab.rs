@@ -1,16 +1,19 @@
-//! Camera tab: free camera settings.
-
 use crate::graphics::{self, free_camera};
 
 use super::panel::Level;
 
 pub(super) fn show(ui: &mut egui::Ui) {
+    if free_camera::blocked_by_hachimi() {
+        let text = "Hachimi's free camera is on. Using both can conflict, so the plugin's free camera has been turned off. \
+                    Turn off Free Camera in Hachimi's settings to use this tab.";
+        ui.add(egui::Label::new(egui::RichText::new(text).color(Level::Error.color())).wrap());
+        return;
+    }
     let view = graphics::view();
-    let hachimi_on = free_camera::blocked_by_hachimi();
     let mut on = free_camera::wanted();
     ui.horizontal(|ui| {
         if ui
-            .add_enabled(!hachimi_on, egui::Checkbox::new(&mut on, "Free camera (F8)"))
+            .checkbox(&mut on, "Free camera (F8)")
             .on_hover_text(
                 "Take over the 3D camera on any screen (Home, Career, Race, Live, Story…). \
                  The game's own camera moves, camera switches and zoom are ignored while it is on. \
@@ -20,9 +23,7 @@ pub(super) fn show(ui: &mut egui::Ui) {
         {
             free_camera::set_wanted(on);
         }
-        let (text, level) = if hachimi_on {
-            ("Hachimi Free Camera is on: turn it off in Hachimi settings to use this one.".to_owned(), Level::Error)
-        } else if !free_camera::wanted() {
+        let (text, level) = if !free_camera::wanted() {
             ("Off".to_owned(), Level::Off)
         } else if free_camera::blocked_by_low_render() {
             ("Low render mode is on: the 3D cameras are turned off, nothing to move.".to_owned(), Level::Wait)

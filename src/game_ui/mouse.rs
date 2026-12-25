@@ -1,5 +1,3 @@
-//! Mouse (debug): maps UI buttons to their handler methods from process memory, read-only.
-
 use std::collections::{HashMap, HashSet};
 use std::ffi::{c_char, c_void, CStr};
 use std::sync::Mutex;
@@ -339,7 +337,6 @@ impl<'a> Scan<'a> {
         out
     }
 
-    /// Class and array fields of `class` and its bases, stopping at UnityEngine / System types.
     unsafe fn reference_fields(&mut self, class: *mut c_void) -> Vec<FieldInfo> {
         if class.is_null() {
             return Vec::new();
@@ -657,8 +654,8 @@ impl<'a> Scan<'a> {
         out
     }
 
-    /// Call tree of `mi` (on the live object when known), keeping only branches that reach an
-    /// effect or callback.
+    /// Call tree of `mi`, on the live object when it is known. Keeps only the branches that reach an
+    /// effect or a callback.
     #[allow(clippy::too_many_arguments)]
     unsafe fn trace_method(
         &mut self,

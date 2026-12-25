@@ -1,5 +1,3 @@
-//! Installs the plugin's game hooks.
-
 use std::ffi::{c_void, CString};
 use std::sync::atomic::Ordering;
 
@@ -168,7 +166,8 @@ pub(crate) unsafe fn load_skill_names(api: &Api) -> bool {
 }
 
 /// Installs every game hook, retrying until the classes are loaded. Campaign master hooks go first
-/// because master data loads early.
+/// because master data loads early. Skill names are not loaded here: IL2CPP allocations on this
+/// unattached thread are not safe for the garbage collector.
 pub(crate) unsafe fn install_retry() {
     debug_log("install thread started");
     let api = match unsafe { API } {
@@ -180,6 +179,11 @@ pub(crate) unsafe fn install_retry() {
     };
 
     log_msg(&api, "AgnesPlugin install thread started");
+    if cfg!(target_os = "android") {
+        crate::runtime::install_quit_hook(&api);
+        install_dialog_hooks(&api);
+        return;
+    }
     unsafe {
         uma_api_test::install(&api);
     }
@@ -495,8 +499,6 @@ pub(crate) unsafe fn install_retry() {
         }
     }
 
-    // SAFETY: Skill names are not loaded here: they load lazily from the main-thread speed hook,
-    // because IL2CPP allocations on this unattached install thread are not GC-safe.
     install_vfs_hooks(&api);
     install_auto_exports(&api);
     install_agenda_hooks(&api);
@@ -505,7 +507,6 @@ pub(crate) unsafe fn install_retry() {
     }
 }
 
-/// Hooks the UI components that display resources, to capture their values when they refresh.
 pub(crate) unsafe fn install_vfs_hooks(api: &Api) {
     ensure_training_file();
     if let Ok(vfs) = VFS_STATE.lock() {
@@ -648,7 +649,6 @@ pub(crate) unsafe fn find_method_addr(
     }
 }
 
-/// Hooks the campaign master data loaders.
 pub(crate) unsafe fn install_master_campaign_hooks(api: &Api) {
     for (method, slot) in [
         ("get_TitleText", &CAMPAIGN_TITLE),

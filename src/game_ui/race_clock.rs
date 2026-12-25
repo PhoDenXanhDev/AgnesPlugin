@@ -1,5 +1,3 @@
-//! Race playback clock, so AgnesControl can play its replay in step with the game.
-
 use super::controller::singleton;
 use super::dialog_tree::{alive, with_rt};
 use crate::runtime::run_on_main;

@@ -1,5 +1,3 @@
-//! View graph: which view each button leads to, per view controller.
-
 use super::*;
 
 pub(super) const GRAPH_NODE_MS: u64 = 2_500;
@@ -56,8 +54,7 @@ pub(super) unsafe fn views(scan: &mut Scan, names: &[(String, usize)]) -> std::s
     v
 }
 
-/// Reads `SceneDefine.VIEW_DATA_DIC` to map each ViewId to the controller class the game builds for
-/// it.
+/// Reads `SceneDefine.VIEW_DATA_DIC` to map each ViewId to the controller class the game builds.
 pub(super) unsafe fn view_controllers(scan: &mut Scan, names: &[(String, usize)]) -> HashMap<i64, String> {
     let mut out = HashMap::new();
     let Some(sd) = find_class(names, "Gallop.SceneDefine") else {
@@ -141,7 +138,7 @@ pub(super) unsafe fn view_controllers(scan: &mut Scan, names: &[(String, usize)]
     out
 }
 
-/// Outgoing edges from effects: (target class, kind, note).
+/// Turns effects into outgoing edges: target class, kind and note.
 pub(super) fn effect_targets(e: &Value, views: &Views) -> Vec<(String, &'static str, String)> {
     let kind = e["kind"].as_str().unwrap_or("");
     let label = e["label"].as_str().unwrap_or("");
@@ -426,8 +423,8 @@ pub(super) unsafe fn graph_node(
     })
 }
 
-/// Constant-to-method tables a class registers in code (e.g. sequence steps); each method is traced
-/// like a button.
+/// Finds the constant-to-method tables a class registers in code, such as sequence steps, and traces
+/// each method like a button.
 #[allow(clippy::too_many_arguments)]
 pub(super) unsafe fn graph_steps(
     scan: &mut Scan,
@@ -550,8 +547,6 @@ pub(super) unsafe fn graph_steps(
     out
 }
 
-/// `mouse/graph`: breadth-first walk from class `start` along view-change and dialog edges. Writes
-/// a file and returns a summary.
 pub(crate) fn mouse_graph(
     start: &str,
     max_nodes: usize,

@@ -1,5 +1,3 @@
-//! IL2CPP functions used by the final confirmation screen.
-
 use super::*;
 
 pub(super) type GetImageFn = unsafe extern "C" fn(*const c_char) -> *const c_void;
@@ -29,10 +27,6 @@ pub(super) type GetSkillFn = unsafe extern "C" fn(*mut c_void, i32) -> *mut c_vo
 pub(super) type StringLengthFn = unsafe extern "C" fn(*mut c_void) -> i32;
 
 pub(super) type StringCharsFn = unsafe extern "C" fn(*mut c_void) -> *const u16;
-
-pub(super) type GetMainThreadFn = unsafe extern "C" fn() -> *mut c_void;
-
-pub(super) type ScheduleOnThreadFn = unsafe extern "C" fn(*mut c_void, unsafe extern "C" fn());
 
 pub(super) type ArrayNewFn = unsafe extern "C" fn(*mut c_void, usize) -> *mut c_void;
 

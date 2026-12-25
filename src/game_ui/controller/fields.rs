@@ -1,5 +1,3 @@
-//! Field targeting: finds a component through an owner class and a field chain, then presses it.
-
 use super::*;
 
 pub(super) const MAX_OWNER_INSTANCES: usize = 16;

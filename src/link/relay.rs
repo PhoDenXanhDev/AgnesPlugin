@@ -1,5 +1,3 @@
-//! Relays messages between AgnesControl and the Mihono service.
-
 use std::collections::BTreeMap;
 use std::sync::mpsc::SyncSender;
 use std::sync::Mutex;

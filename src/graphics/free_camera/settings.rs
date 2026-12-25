@@ -1,5 +1,3 @@
-//! Saved camera settings: the `camera` section of config.json.
-
 use super::*;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -175,7 +173,7 @@ pub(crate) fn save_settings() {
     *SAVE_ERROR.lock().unwrap_or_else(|e| e.into_inner()) = result.err();
 }
 
-pub(super) fn request_save() {
+pub(crate) fn request_save() {
     SAVE_PENDING.store(true, Ordering::Relaxed);
 }
 

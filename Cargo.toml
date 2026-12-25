@@ -2,6 +2,7 @@
 name = "agnes-plugin"
 version = "0.1.0"
 edition = "2021"
+license = "GPL-3.0-only"
 publish = false
 
 [lib]
@@ -9,15 +10,14 @@ name = "AgnesPlugin"
 crate-type = ["cdylib"]
 
 [dependencies]
-# Plugin overlay, drawn through Hachimi's present callback; same versions as Hachimi.
 egui = { version = "0.33.3", default-features = false, features = ["default_fonts"] }
-egui-directx11 = "0.12.1"
 flate2 = "1"
-# Mouse level 3: decodes the x86-64 machine code of button handlers (read only).
-iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "instr_info"], optional = true }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-# Debug HTTP (/api/v1 + /html): only with `--features debug-api`.
+
+[target.'cfg(windows)'.dependencies]
+egui-directx11 = "0.12.1"
+iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "instr_info"], optional = true }
 tiny_http = { version = "0.12", optional = true }
 tungstenite = { version = "0.24", default-features = false, features = ["handshake", "native-tls"] }
 ureq = { version = "2.12", default-features = false, features = ["native-tls"], optional = true }
@@ -33,13 +33,19 @@ windows = { version = "0.62.2", features = [
     "Win32_UI_WindowsAndMessaging", "Win32_System_DataExchange", "Win32_System_Memory",
 ] }
 
+[target.'cfg(target_os = "android")'.dependencies]
+dobby-rs = "0.1"
+jni = "0.21.1"
+egui_glow = { version = "0.33.3", default-features = false }
+glow = "0.16"
+
+[patch.crates-io]
+dobby-sys = { git = "https://github.com/LeadRDRK/dobby-sys.git", rev = "e005f6abb0db1353b92ff58d50f59112f04dcad4" }
+
 [features]
-# Debug build: local HTTP server (127.0.0.1, no key/OTP) for /api/v1 and the /html dashboard.
-# Release build (default) opens no HTTP port; Control and Mihono connect over WebSocket.
 debug-api = ["dep:tiny_http", "dep:iced-x86", "dep:ureq"]
 
 [dev-dependencies]
-# telemetry/replay tests run a fake server.
 tiny_http = "0.12"
 
 [profile.release]

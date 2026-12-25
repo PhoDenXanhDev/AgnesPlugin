@@ -1,5 +1,3 @@
-//! Game hooks and data capture.
-
 mod agenda;
 mod agnes_request;
 mod career;

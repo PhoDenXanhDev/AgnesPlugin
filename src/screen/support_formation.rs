@@ -1,5 +1,3 @@
-//! Support card formation: decks, cards and friend cards.
-
 use std::{
     collections::HashMap,
     ffi::{c_char, c_void, CString},
@@ -59,8 +57,6 @@ type UpdateDataFn = unsafe extern "C" fn(*mut c_void);
 type SelectSupportCardFn = unsafe extern "C" fn(*mut c_void, *mut c_void);
 type SelectFriendCardFn = unsafe extern "C" fn(*mut c_void, *mut c_void);
 type UpdateCharaIdsFn = unsafe extern "C" fn(*mut c_void);
-type GetMainThreadFn = unsafe extern "C" fn() -> *mut c_void;
-type ScheduleOnThreadFn = unsafe extern "C" fn(*mut c_void, unsafe extern "C" fn());
 type ResolveSymbolFn = unsafe extern "C" fn(*const c_char) -> *mut c_void;
 
 #[derive(Clone)]
@@ -275,21 +271,10 @@ fn ensure_ui_and_step() -> Result<(), String> {
 }
 
 fn queue_action(action: PendingAction) -> Result<(), String> {
-    let get_api = *GET_API
+    GET_API
         .get()
         .ok_or_else(|| "Hachimi API is not initialized".to_owned())?;
-    let get_main_thread: GetMainThreadFn = unsafe {
-        load_api(get_api, "il2cpp_get_main_thread")
-            .ok_or_else(|| "main thread API unavailable".to_owned())?
-    };
-    let schedule: ScheduleOnThreadFn = unsafe {
-        load_api(get_api, "il2cpp_schedule_on_thread")
-            .ok_or_else(|| "thread scheduler unavailable".to_owned())?
-    };
-    let thread = unsafe { get_main_thread() };
-    if thread.is_null() {
-        return Err("game main thread unavailable".to_owned());
-    }
+    crate::runtime::main_thread_ready()?;
     PENDING_ACTIONS
         .get_or_init(|| Mutex::new(Vec::new()))
         .lock()
@@ -300,24 +285,14 @@ fn queue_action(action: PendingAction) -> Result<(), String> {
         *error = None;
     }
     crate::telemetry::debug_log("[screen][support] action queued on game main thread");
-    unsafe { schedule(thread, run_pending_actions) };
-    Ok(())
+    Ok(crate::runtime::schedule_on_main(run_pending_actions)?)
 }
 
 unsafe fn schedule_on_main_thread(callback: unsafe extern "C" fn()) -> Result<(), String> {
-    let get_api = *GET_API
+    GET_API
         .get()
         .ok_or_else(|| "Hachimi API is not initialized".to_owned())?;
-    let get_main_thread: GetMainThreadFn = load_api(get_api, "il2cpp_get_main_thread")
-        .ok_or_else(|| "main thread API unavailable".to_owned())?;
-    let schedule: ScheduleOnThreadFn = load_api(get_api, "il2cpp_schedule_on_thread")
-        .ok_or_else(|| "thread scheduler unavailable".to_owned())?;
-    let thread = get_main_thread();
-    if thread.is_null() {
-        return Err("game main thread unavailable".to_owned());
-    }
-    schedule(thread, callback);
-    Ok(())
+    Ok(crate::runtime::schedule_on_main(callback)?)
 }
 
 unsafe extern "C" fn run_query_on_main_thread() {
@@ -1138,26 +1113,22 @@ unsafe fn refresh_friends_live() -> Result<(), String> {
     crate::telemetry::debug_log("[screen][support] invoking Career friend support reload");
     reload(context.entry, std::ptr::null_mut());
     FRIEND_REFRESH_PENDING.store(1, Ordering::Release);
-    schedule_delayed_friend_refresh(context.get_api)?;
+    schedule_delayed_friend_refresh()?;
     ACTION_STATE.store(2, Ordering::Release);
     Ok(())
 }
 
-unsafe fn schedule_delayed_friend_refresh(get_api: GetApiFn) -> Result<(), String> {
-    let get_main_thread: GetMainThreadFn = load_api(get_api, "il2cpp_get_main_thread")
-        .ok_or_else(|| "main thread API unavailable".to_owned())?;
-    let schedule: ScheduleOnThreadFn = load_api(get_api, "il2cpp_schedule_on_thread")
-        .ok_or_else(|| "thread scheduler unavailable".to_owned())?;
-    let thread = get_main_thread();
-    if thread.is_null() {
-        return Err("game main thread unavailable".to_owned());
-    }
-    let thread = thread as usize;
+fn schedule_delayed_friend_refresh() -> Result<(), String> {
+    crate::runtime::main_thread_ready()?;
     std::thread::Builder::new()
         .name("agnes-support-friend-refresh".to_owned())
         .spawn(move || {
             std::thread::sleep(std::time::Duration::from_secs(2));
-            unsafe { schedule(thread as *mut c_void, run_friend_refresh_query) };
+            if let Err(error) = crate::runtime::schedule_on_main(run_friend_refresh_query) {
+                crate::telemetry::debug_log(&format!(
+                    "[screen][support] Friend list refresh not scheduled: {error}"
+                ));
+            }
         })
         .map_err(|error| format!("could not schedule Friend list refresh: {error}"))?;
     Ok(())

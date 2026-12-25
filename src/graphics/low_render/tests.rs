@@ -41,3 +41,16 @@ fn ui_cameras_and_off_mode_always_render() {
     assert!(!decide(true, true, true, chara));
     assert!(!decide(true, true, false, bits(&[5])));
 }
+
+#[test]
+fn passes_close_together_keep_the_fps() {
+    let start = std::time::Instant::now();
+    let at = |ms: u64| start + std::time::Duration::from_millis(ms);
+    let mut meter = FpsMeter { from: None, value: None };
+    assert_eq!(meter.measure(at(0), 100), None);
+    assert_eq!(meter.measure(at(500), 130), Some(60.0));
+    assert_eq!(meter.measure(at(510), 131), Some(60.0));
+    assert_eq!(meter.measure(at(1000), 145), Some(30.0));
+    assert_eq!(meter.measure(at(1500), 5), Some(30.0));
+    assert_eq!(meter.measure(at(2000), 35), Some(60.0));
+}

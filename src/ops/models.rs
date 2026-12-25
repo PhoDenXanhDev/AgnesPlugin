@@ -1,5 +1,3 @@
-//! Request and response models for `ops`.
-
 use serde::Deserialize;
 #[cfg(feature = "debug-api")]
 use serde::Serialize;

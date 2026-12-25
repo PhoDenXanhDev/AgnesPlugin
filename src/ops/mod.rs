@@ -1,5 +1,3 @@
-//! Game data reads (`query`) and career setup actions (`setup`) shared by every transport.
-
 use std::thread;
 use std::time::Duration;
 
@@ -428,8 +426,6 @@ pub(crate) fn ensure_loaded<T, E: ToString>(
     check().map_err(|e| e.to_string())
 }
 
-// SAFETY: Screen reads call SceneManager and view controllers, so they run on the main thread; on a
-// worker thread they raced scene changes and crashed.
 fn title_guard(allowed: bool) -> Result<(), OpError> {
     if allowed {
         return Ok(());
@@ -474,6 +470,7 @@ fn main_read(f: impl FnOnce() -> Result<Value, String> + Send + 'static) -> OpRe
     on_main(f)
 }
 
+/// Answers a read path. `force` refreshes the data from the game screen before it is returned.
 pub(crate) fn query_with(path: &str, force: bool, params: &Value) -> OpResult {
     title_guard(path == "screen")?;
     let nf = |e: String| OpError::new(404, e);
@@ -836,6 +833,8 @@ fn queued<E: ToString>(result: Result<(), E>) -> OpResult {
         .map_err(|e| OpError::new(400, e))
 }
 
+/// Runs an operation that changes something in the game. Most need data of the open screen, which is
+/// refreshed first when it is missing or `force` is set.
 pub(crate) fn setup(op: &str, body: &Value, force: bool) -> OpResult {
     use crate::ops::models::*;
     title_guard(title_setup_allowed(op, body))?;

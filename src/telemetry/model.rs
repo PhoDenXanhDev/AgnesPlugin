@@ -1,11 +1,9 @@
-//! Telemetry data models.
-
 use serde::Serialize;
 use std::ffi::{c_char, c_void};
 
-pub(crate) static mut API: Option<Api> = None;
+pub(crate) use crate::host::GetApiFn;
 
-pub(crate) type GetApiFn = extern "C" fn(name: *const c_char) -> *mut c_void;
+pub(crate) static mut API: Option<Api> = None;
 
 pub(crate) type FnHook =
     unsafe extern "C" fn(*const c_void, *mut c_void, *mut c_void) -> *mut c_void;
@@ -21,13 +19,6 @@ pub(crate) type FnObjectNew = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
 pub(crate) type FnObjectInit = unsafe extern "C" fn(*mut c_void);
 pub(crate) type FnStringNew = unsafe extern "C" fn(*const c_char) -> *mut c_void;
 pub(crate) type FnGetDataPath = unsafe extern "C" fn() -> *const c_char;
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, Eq, PartialEq)]
-pub enum InitResult {
-    Error,
-    Ok,
-}
 
 #[derive(Clone, Copy)]
 pub(crate) struct Api {

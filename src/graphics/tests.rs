@@ -1,6 +1,14 @@
 use super::*;
 
 #[test]
+fn hollow_waits_only_while_first_person_runs() {
+    assert!(hollow_wanted(true, false));
+    assert!(!hollow_wanted(true, true));
+    assert!(!hollow_wanted(false, false));
+    assert!(!hollow_wanted(false, true));
+}
+
+#[test]
 fn status_follows_the_last_read() {
     let v = Some(Value::Float(0.5));
     assert_eq!(row_status(true, ReadState::Ok, v, v, None), Status::Locked);
@@ -43,7 +51,7 @@ fn file_round_trips_and_skips_bad_entries() {
     overrides.insert("resolution_3d", Value::Float(0.6));
     overrides.insert("fx_bloom", Value::Bool(false));
     overrides.insert("urp_msaa", Value::Int(1));
-    let data = FileData { overrides: overrides.clone(), low_when_unfocused: true, low_render: true, keep_portraits: false, hollow_models: true, skip_textures: true };
+    let data = FileData { overrides: overrides.clone(), low_when_unfocused: true, low_render: true, keep_portraits: false, hollow_models: true, skip_textures: true, target_fps: 120 };
     let json = file_json(&data);
     assert!(json.get("version").is_none());
     assert_eq!(parse_section(&json), Some(data));
@@ -52,6 +60,7 @@ fn file_round_trips_and_skips_bad_entries() {
     assert_eq!(parse_file(&old).map(|d| d.low_when_unfocused), Some(false));
     assert_eq!(parse_file(&old).map(|d| (d.low_render, d.keep_portraits, d.hollow_models)), Some((false, true, false)));
     assert_eq!(parse_file(&old).map(|d| d.skip_textures), Some(false));
+    assert_eq!(parse_file(&old).map(|d| d.target_fps), Some(frame_rate::GAME));
 
     let parsed = parse_file(
         r#"{"version":1,"overrides":{"fx_bloom":false,"unknown":1,"urp_msaa":3,"lod_bias":"x"}}"#,

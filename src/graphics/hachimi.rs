@@ -1,5 +1,3 @@
-//! Reads Hachimi's `config.json` (never writes) to see which settings Hachimi controls.
-
 use serde_json::Value as Json;
 
 const HOTKEY_KEYS: [&str; 4] = ["menu_open_key", "hide_ingame_ui_hotkey_bind", "race_stat_hud_toggle_key", "race_playback_key"];

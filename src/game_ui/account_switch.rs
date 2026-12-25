@@ -1,5 +1,3 @@
-//! Account switch through the game's data transfer form (Mihono-only command).
-
 use std::ffi::{c_void, CString};
 use std::time::{Duration, Instant};
 
@@ -41,7 +39,6 @@ pub(crate) enum Step {
 }
 
 fn wipe(s: &mut String) {
-    // SAFETY: Zero bytes keep the string valid UTF-8.
     unsafe { s.as_bytes_mut().fill(0) };
     s.clear();
 }
@@ -143,6 +140,30 @@ unsafe fn set_input_text(rt: &mut Rt, input: *mut c_void, text: &str) -> Result<
 unsafe fn open_form_main() -> Result<(), String> {
     let cls = gallop_class("DataTransition").ok_or("Gallop.DataTransition not found")?;
     with_rt(|rt| rt.call0(cls, std::ptr::null_mut(), "PushInputIdPasswordDialog").map(|_| ()))
+}
+
+#[cfg(any(target_os = "android", test))]
+pub(crate) fn check_ready() -> Result<(), String> {
+    on_main(
+        || unsafe {
+            let api = API.ok_or("API not ready")?;
+            let form = gallop_class("DataTransition").ok_or("Gallop.DataTransition not found")?;
+            gallop_class(FORM_CLASS).ok_or("the Trainer info form class was not found")?;
+            if (api.il2cpp_get_method_addr)(form, c"PushInputIdPasswordDialog".as_ptr(), 0).is_null() {
+                return Err("DataTransition.PushInputIdPasswordDialog not found".to_owned());
+            }
+            let object = ["UnityEngine.CoreModule", "UnityEngine.CoreModule.dll"]
+                .iter()
+                .find_map(|image| resolve_class(&api, image, "UnityEngine", "Object"))
+                .ok_or("UnityEngine.Object not found")?;
+            if (api.il2cpp_get_method_addr)(object, c"FindObjectsOfType".as_ptr(), 2).is_null() {
+                return Err("Object.FindObjectsOfType not found".to_owned());
+            }
+            with_rt(|_| Ok(()))
+        },
+        5000,
+    )
+    .and_then(|x| x)
 }
 
 unsafe fn fill_form_main(trainer_id: &str, password: &str) -> Result<(), String> {

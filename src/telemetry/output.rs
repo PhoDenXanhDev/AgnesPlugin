@@ -1,5 +1,3 @@
-//! Output files under `Documents\AgnesPlugin`.
-
 use std::ffi::{c_char, CString};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -101,6 +99,7 @@ pub(crate) fn write_json_file_sync(
     Some(json.len())
 }
 
+#[cfg(not(target_os = "android"))]
 pub(crate) fn output_path(file_name: &str) -> std::path::PathBuf {
     if let Ok(userprofile) = std::env::var("USERPROFILE") {
         std::path::Path::new(&userprofile)
@@ -110,6 +109,11 @@ pub(crate) fn output_path(file_name: &str) -> std::path::PathBuf {
     } else {
         std::path::PathBuf::from(file_name)
     }
+}
+
+#[cfg(target_os = "android")]
+pub(crate) fn output_path(file_name: &str) -> std::path::PathBuf {
+    crate::host::plugin_dir().join(file_name)
 }
 
 pub(crate) fn training_path() -> std::path::PathBuf {

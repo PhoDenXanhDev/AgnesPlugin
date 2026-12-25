@@ -1,7 +1,3 @@
-//! Stops the plugin's threads as soon as the game quits.
-
-// SAFETY: IL2CPP waits for every attached foreground thread on quit; without this hook the plugin's
-// dispatcher kept the game in "Not Responding".
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 

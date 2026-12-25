@@ -1,5 +1,3 @@
-//! TP recovery through the game's `DialogTpRpItemUse` dialog.
-
 use std::ffi::c_void;
 
 use serde_json::{json, Value};
@@ -203,7 +201,6 @@ pub(crate) fn tp_dialog_json() -> Result<Value, String> {
     })
 }
 
-/// Why the Use button must not be pressed, or None when every condition holds. Pure for tests.
 fn refusal(d: &TpDialog, want: TpSource, max_cost: Option<i64>) -> Option<String> {
     if d.mode != MODE_TP_RECOVERY {
         return Some(format!("the dialog is not in TP recovery mode (mode {})", d.mode));

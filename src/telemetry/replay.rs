@@ -1,5 +1,3 @@
-//! Request replay helpers.
-
 #[cfg(feature = "debug-api")]
 use std::io::Read;
 #[cfg(feature = "debug-api")]
@@ -200,7 +198,7 @@ fn decode_body(raw: Vec<u8>, encoding: Option<&str>) -> Result<(Vec<u8>, bool), 
     Ok((out, true))
 }
 
-/// Re-sends a request from the game process (not the browser) to avoid CORS.
+/// Sends a request again from the game process, because the browser would refuse it (CORS).
 #[cfg(feature = "debug-api")]
 pub(crate) fn replay_fetch(request: &ReplayRequest) -> Result<ReplayResult, String> {
     let url = request.url.trim();

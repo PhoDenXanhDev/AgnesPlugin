@@ -1,5 +1,3 @@
-//! Graphics settings table (pure data, testable without the game).
-
 const HIGHER_IS_LIGHTER: &[&str] = &["texture_quality", "max_lod"];
 
 const LOW_MODE_SKIP: &[&str] = &["resolution_3d", "game_msaa", "max_lod"];
@@ -415,6 +413,14 @@ pub(crate) struct Knob {
 }
 
 impl Knob {
+    fn exists_in(&self, android: bool) -> bool {
+        !(android && matches!(self.source, Source::Quality(_)))
+    }
+
+    pub(crate) fn exists(&self) -> bool {
+        self.exists_in(cfg!(target_os = "android"))
+    }
+
     pub(crate) fn kind(&self) -> Kind {
         match self.control {
             Control::Toggle => Kind::Bool,

@@ -1,5 +1,3 @@
-//! Skip character textures (Hollow stage 2).
-
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;

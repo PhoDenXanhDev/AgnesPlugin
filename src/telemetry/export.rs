@@ -1,5 +1,3 @@
-//! Exports game data (trained characters, master data) to JSON files.
-
 use std::{
     collections::{HashMap, HashSet},
     ffi::{c_char, c_void, CStr, CString},
@@ -304,7 +302,6 @@ impl<'a> Converter<'a> {
         )))
     }
 
-    /// Converts an IL2CPP array to JSON.
     unsafe fn array_to_value(
         &mut self,
         array: *mut c_void,
@@ -704,7 +701,7 @@ pub(crate) unsafe fn initialize_reflection_api(api: &Api) -> Result<(), String> 
     Ok(())
 }
 
-/// Hooks the game data setters that trigger automatic JSON exports.
+/// Hooks the game data setters that trigger the automatic JSON exports.
 pub(crate) unsafe fn install_auto_exports(api: &Api) {
     if let Err(error) = initialize_reflection_api(api) {
         debug_log(&format!("automatic export disabled: {error}"));
@@ -786,13 +783,13 @@ pub(crate) unsafe fn install_auto_exports(api: &Api) {
         }
 
         if !guest_response_attempted {
-            if let Some(addr) = resolve_nested_export_method(
+            let callback = resolve_callback(
                 api,
                 "SingleModeStartViewController",
-                "<>c__DisplayClass91_0",
                 "<RequestIndex>b__0",
-                1,
-            ) {
+                "PreSingleModeIndexResponse",
+            );
+            if let Callback::Found(addr) = callback {
                 guest_response_attempted = true;
                 let result = (api.interceptor_hook)(
                     interceptor,
@@ -808,11 +805,12 @@ pub(crate) unsafe fn install_auto_exports(api: &Api) {
                     guest_response_installed = true;
                     debug_log("automatic guest veteran export hooked Career Start index response");
                 }
-            } else if attempt == 39 {
+            } else if let Callback::Missing(similar) = callback {
                 guest_response_attempted = true;
-                debug_log(
-                    "Career Start index response hook unavailable: nested callback method was not resolved",
-                );
+                debug_log(&format!(
+                    "Career Start index response hook unavailable: callback not found (similar: {})",
+                    if similar.is_empty() { "none".to_owned() } else { similar.join(", ") }
+                ));
             }
         }
 
@@ -871,32 +869,82 @@ unsafe fn resolve_export_method(
     }
 }
 
-unsafe fn resolve_nested_export_method(
-    api: &Api,
-    outer_class_name: &str,
-    nested_class_name: &str,
-    method_name: &str,
-    arg_count: i32,
-) -> Option<usize> {
+enum Callback {
+    NotReady,
+    Missing(Vec<String>),
+    Found(usize),
+}
+
+unsafe fn resolve_callback(api: &Api, outer_class_name: &str, callback: &str, arg_class: &str) -> Callback {
+    type MethodNameFn = unsafe extern "C" fn(*const c_void) -> *const c_char;
+    type MethodParamCountFn = unsafe extern "C" fn(*const c_void) -> u32;
+    type MethodParamFn = unsafe extern "C" fn(*const c_void, u32) -> *const c_void;
+    type ClassMethodsFn = unsafe extern "C" fn(*mut c_void, *mut *mut c_void) -> *const c_void;
+
     let image = (api.il2cpp_get_assembly_image)(c_str("umamusume"));
     if image.is_null() {
-        return None;
+        return Callback::NotReady;
     }
     let outer_class = (api.il2cpp_get_class)(image, c_str("Gallop"), c_str(outer_class_name));
     if outer_class.is_null() {
-        return None;
+        return Callback::NotReady;
     }
-    let reflection = REFLECTION_API.get()?;
-    let get_nested_types = reflection.class_get_nested_types?;
-    let mut iterator = ptr::null_mut();
+    let Some(reflection) = REFLECTION_API.get() else {
+        return Callback::NotReady;
+    };
+    let symbols = [
+        "il2cpp_class_get_methods",
+        "il2cpp_method_get_name",
+        "il2cpp_method_get_param_count",
+        "il2cpp_method_get_param",
+    ]
+    .map(|name| super::il2cpp_lookup(api, name));
+    let (Some(get_nested_types), false) = (reflection.class_get_nested_types, symbols.iter().any(|p| p.is_null()))
+    else {
+        return Callback::Missing(vec!["(IL2CPP method listing unavailable)".to_owned()]);
+    };
+    let get_methods: ClassMethodsFn = std::mem::transmute(symbols[0]);
+    let method_name: MethodNameFn = std::mem::transmute(symbols[1]);
+    let param_count: MethodParamCountFn = std::mem::transmute(symbols[2]);
+    let get_param: MethodParamFn = std::mem::transmute(symbols[3]);
+
+    let source_method = callback.split('>').next().unwrap_or(callback);
+    let mut similar = Vec::new();
+    let mut classes = ptr::null_mut();
     loop {
-        let nested_class = get_nested_types(outer_class, &mut iterator);
-        if nested_class.is_null() {
-            return None;
+        let nested = get_nested_types(outer_class, &mut classes);
+        if nested.is_null() {
+            return Callback::Missing(similar);
         }
-        if reflection.class_name(nested_class).as_deref() == Some(nested_class_name) {
-            let method = (api.il2cpp_get_method_addr)(nested_class, c_str(method_name), arg_count);
-            return (!method.is_null()).then_some(method as usize);
+        let mut methods = ptr::null_mut();
+        loop {
+            let method = get_methods(nested, &mut methods);
+            if method.is_null() {
+                break;
+            }
+            let name = method_name(method);
+            if name.is_null() {
+                continue;
+            }
+            let name = CStr::from_ptr(name).to_string_lossy();
+            if !name.starts_with(source_method) {
+                continue;
+            }
+            let args: Vec<String> = (0..param_count(method))
+                .map(|i| {
+                    let arg = get_param(method, i);
+                    let class = if arg.is_null() { ptr::null_mut() } else { (reflection.class_from_type)(arg) };
+                    reflection.class_name(class).unwrap_or_default()
+                })
+                .collect();
+            if name == callback && args == [arg_class] {
+                let addr = (api.il2cpp_get_method_addr)(nested, c_str(callback), 1);
+                if !addr.is_null() {
+                    return Callback::Found(addr as usize);
+                }
+            }
+            let class = reflection.class_name(nested).unwrap_or_default();
+            similar.push(format!("{class}.{name}({})", args.join(", ")));
         }
     }
 }
@@ -924,7 +972,6 @@ unsafe extern "C" fn get_race_info_hook(method: *const c_void) -> *mut c_void {
     }
 }
 
-/// Exports trained characters when the game adds them to its work data.
 unsafe extern "C" fn add_trained_chara_array_hook(
     this: *mut c_void,
     trained_chara_array: *mut c_void,
@@ -1273,6 +1320,7 @@ unsafe fn export_race_info(race_info: *mut c_void, source: &str) {
     debug_log(&format!(
         "exporting RaceInfo from {source} to race.json (class={class_name})"
     ));
+    #[cfg(windows)]
     crate::link::publish_race(value.clone());
     write_json_file(&output_path("race.json"), value, "race");
 }

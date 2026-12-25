@@ -1,5 +1,3 @@
-//! Records every dialog the game opens (DialogManager hooks) and real clicks.
-
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -50,6 +48,7 @@ static STORE: Mutex<Option<DialogStore>> = Mutex::new(None);
 static ORIG_PUSH_DIALOG: AtomicUsize = AtomicUsize::new(0);
 static ORIG_PUSH_SYSTEM: AtomicUsize = AtomicUsize::new(0);
 static ORIG_PUSH_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
+#[cfg(windows)]
 static ORIG_PUSH_STEAM_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
 static ORIG_PUSH_ERROR: AtomicUsize = AtomicUsize::new(0);
 static ORIG_PUSH_DAY_CHANGE: AtomicUsize = AtomicUsize::new(0);
@@ -69,6 +68,7 @@ type AllDialogFn = unsafe extern "C" fn(*mut c_void, bool, *mut c_void);
 type PushDialogFn = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
 type PushSystemFn = unsafe extern "C" fn(*mut c_void, bool) -> *mut c_void;
 type PushSequenceFn = unsafe extern "C" fn(*mut c_void, *mut c_void, bool) -> *mut c_void;
+#[cfg(windows)]
 type PushSteamSequenceFn = unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void;
 type PushErrorFn = unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, i32);
 type PushDayChangeFn = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
@@ -549,6 +549,7 @@ unsafe extern "C" fn push_dialog_sequence_hook(
     dialog
 }
 
+#[cfg(windows)]
 unsafe extern "C" fn push_steam_dialog_sequence_hook(
     this: *mut c_void,
     data: *mut c_void,
@@ -802,6 +803,7 @@ pub(crate) unsafe fn install_dialog_hooks(api: &Api) {
                 push_dialog_sequence_hook as *mut c_void,
                 &ORIG_PUSH_SEQUENCE,
             ),
+            #[cfg(windows)]
             hook_method(
                 api,
                 "PushSteamDialogSequence",

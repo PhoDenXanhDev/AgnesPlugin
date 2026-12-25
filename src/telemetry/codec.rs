@@ -1,5 +1,3 @@
-//! Debug: calls the game's request compress / response decompress helpers.
-
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -32,8 +30,6 @@ static SERIAL: Mutex<()> = Mutex::new(());
 static RESOLVED: Mutex<Option<Resolved>> = Mutex::new(None);
 static PENDING: AtomicUsize = AtomicUsize::new(0);
 
-type FnGetMainThread = unsafe extern "C" fn() -> *mut c_void;
-type FnScheduleOnThread = unsafe extern "C" fn(*mut c_void, unsafe extern "C" fn());
 type FnGetMethod = unsafe extern "C" fn(*mut c_void, *const c_char, i32) -> *const c_void;
 type FnCreateArray = unsafe extern "C" fn(*mut c_void, usize) -> *mut c_void;
 type FnRuntimeInvoke = unsafe extern "C" fn(
@@ -307,18 +303,8 @@ fn parse_input(request: &DecompressRequest) -> Result<Vec<u8>, String> {
 
 fn run_codec(operation: Operation, input: Vec<u8>) -> Result<Vec<u8>, String> {
     let _pending = PendingGuard::acquire()?;
-    let api = unsafe { API }.ok_or_else(|| "Hachimi API not initialized".to_string())?;
-    let (get_main_thread, schedule) = unsafe {
-        let get_main_thread: FnGetMainThread =
-            std::mem::transmute(require(&api, "il2cpp_get_main_thread")?);
-        let schedule: FnScheduleOnThread =
-            std::mem::transmute(require(&api, "il2cpp_schedule_on_thread")?);
-        (get_main_thread, schedule)
-    };
-    let main_thread = unsafe { get_main_thread() };
-    if main_thread.is_null() {
-        return Err("the game's main thread is not ready".to_string());
-    }
+    unsafe { API }.ok_or_else(|| "Hachimi API not initialized".to_string())?;
+    crate::runtime::main_thread_ready()?;
 
     let _serial = SERIAL
         .lock()
@@ -334,7 +320,14 @@ fn run_codec(operation: Operation, input: Vec<u8>) -> Result<Vec<u8>, String> {
         slot.result = None;
         id
     };
-    unsafe { schedule(main_thread, run_on_main_thread) };
+    if let Err(error) = crate::runtime::schedule_on_main(run_on_main_thread) {
+        if let Ok(mut slot) = SLOT.lock() {
+            if matches!(&slot.job, Some((job_id, _, _)) if *job_id == id) {
+                slot.job = None;
+            }
+        }
+        return Err(error.to_string());
+    }
 
     let mut slot = SLOT
         .lock()

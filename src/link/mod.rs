@@ -1,5 +1,3 @@
-//! Agnes Link: connections between the plugin and external tools.
-
 mod control;
 mod dispatch;
 mod local_ws;

@@ -1,5 +1,3 @@
-//! Priority skills on the final confirmation screen: read, add and open the picker.
-
 use super::*;
 
 pub(super) const MAX_PRIORITY_SKILLS: usize = 10;
@@ -53,7 +51,7 @@ pub(super) unsafe fn read_priority_skills(
         .collect())
 }
 
-/// Adds a priority skill on the open final confirmation dialog through the game's own UI.
+/// Adds a priority skill in the open confirmation dialog through the game's own list change method.
 pub(super) unsafe fn add_skill_live(skill_id: i32) -> Result<(), String> {
     let context = current_context()?;
     if context.idle_start_info.is_null() {
@@ -279,7 +277,6 @@ pub(super) unsafe fn open_skill_picker_live() -> Result<(), String> {
     Ok(())
 }
 
-/// Finds the open select-mode dialog of the final confirmation screen.
 pub(super) unsafe fn active_select_mode_dialog(
     context: &RuntimeContext,
 ) -> Result<Option<(*mut c_void, *mut c_void)>, String> {

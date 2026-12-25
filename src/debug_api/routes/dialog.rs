@@ -1,5 +1,3 @@
-//! Dashboard routes: open dialogs and Dialog Trace.
-
 use std::io;
 use std::thread;
 

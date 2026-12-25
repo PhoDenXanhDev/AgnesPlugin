@@ -1,5 +1,3 @@
-//! Plugin settings in `Documents\AgnesPlugin\config.json` (migrated and rewritten in place).
-
 #[cfg(feature = "debug-api")]
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
@@ -66,6 +64,12 @@ pub struct Config {
     pub graphics: serde_json::Value,
 
     pub camera: serde_json::Value,
+
+    #[cfg(windows)]
+    pub skins: serde_json::Value,
+
+    #[cfg(target_os = "android")]
+    pub overlay: serde_json::Value,
 }
 
 impl Default for Config {
@@ -76,6 +80,10 @@ impl Default for Config {
             transport_trace: TraceMode::Enable,
             graphics: serde_json::Value::Object(Default::default()),
             camera: serde_json::Value::Object(Default::default()),
+            #[cfg(windows)]
+            skins: serde_json::Value::Object(Default::default()),
+            #[cfg(target_os = "android")]
+            overlay: serde_json::Value::Object(Default::default()),
         }
     }
 }

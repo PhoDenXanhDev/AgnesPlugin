@@ -1,5 +1,3 @@
-//! Account tab: Mihono's local account store and account switching.
-
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -96,7 +94,6 @@ impl Tab {
 }
 
 fn wipe(s: &mut String) {
-    // SAFETY: Zero bytes keep the string valid UTF-8.
     unsafe { s.as_bytes_mut().fill(0) };
     s.clear();
 }

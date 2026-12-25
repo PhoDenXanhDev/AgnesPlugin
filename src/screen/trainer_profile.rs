@@ -1,5 +1,3 @@
-//! Trainer profile data.
-
 use std::{
     ffi::{c_char, c_void, CString},
     sync::{
@@ -26,8 +24,6 @@ type ObscuredIntFn = unsafe extern "C" fn(*mut c_void) -> i32;
 type ObscuredLongFn = unsafe extern "C" fn(*mut c_void) -> i64;
 type ObscuredULongFn = unsafe extern "C" fn(*mut c_void) -> u64;
 type TeamRankFn = unsafe extern "C" fn(i32) -> i32;
-type GetMainThreadFn = unsafe extern "C" fn() -> *mut c_void;
-type ScheduleOnThreadFn = unsafe extern "C" fn(*mut c_void, unsafe extern "C" fn());
 
 #[derive(Clone, Default)]
 pub(crate) struct TrainerProfileSnapshot {
@@ -127,22 +123,13 @@ pub(crate) fn request_refresh_silent() -> Result<(), String> {
 }
 
 unsafe fn schedule_query() -> Result<(), String> {
-    let get_api = *GET_API
+    GET_API
         .get()
         .ok_or_else(|| "Hachimi API is not initialized".to_owned())?;
-    let get_main: GetMainThreadFn = load_api(get_api, "il2cpp_get_main_thread")
-        .ok_or_else(|| "main thread API unavailable".to_owned())?;
-    let schedule: ScheduleOnThreadFn = load_api(get_api, "il2cpp_schedule_on_thread")
-        .ok_or_else(|| "thread scheduler unavailable".to_owned())?;
-    let thread = get_main();
-    if thread.is_null() {
-        return Err("game main thread unavailable".to_owned());
-    }
     crate::telemetry::debug_log(
         "[screen][trainer-profile] scheduling profile snapshot on game main thread",
     );
-    schedule(thread, run_query);
-    Ok(())
+    Ok(crate::runtime::schedule_on_main(run_query)?)
 }
 
 unsafe extern "C" fn run_query() {
@@ -491,8 +478,6 @@ unsafe fn star_profile(
     }
     let name = chara_name(get_api, image, master, cid).unwrap_or_default();
 
-    // SAFETY: ObscuredInt getters return through a hidden buffer in RCX with `this` in RDX; calling
-    // them as `fn(this) -> i32` corrupts the object header and crashes later.
     type ObscuredIntGetterFn =
         unsafe extern "C" fn(*mut c_void, *mut c_void, *const c_void) -> *mut c_void;
     let rarity = match get_method::<ObscuredIntGetterFn>(dc, "get_Rarity", 0) {

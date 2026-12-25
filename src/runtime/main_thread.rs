@@ -1,5 +1,3 @@
-//! Runs work on Unity's main thread.
-
 use std::ffi::{c_char, c_void};
 use std::sync::{Mutex, OnceLock};
 
@@ -7,9 +5,6 @@ use crate::telemetry::{debug_log, il2cpp_lookup, Api, API};
 
 const STOP: usize = 0;
 
-// SAFETY: `il2cpp_schedule_on_thread` allocates managed objects, so it must be called from a thread
-// attached to IL2CPP. This thread attaches once, is marked background, and detaches on shutdown so
-// the runtime does not wait for it.
 static DISPATCH: OnceLock<Option<std::sync::mpsc::Sender<usize>>> = OnceLock::new();
 static JOBS: Mutex<Vec<Job>> = Mutex::new(Vec::new());
 
@@ -110,7 +105,9 @@ fn dispatcher(api: Api) -> Option<std::sync::mpsc::Sender<usize>> {
                     return;
                 }
                 let thread = get_main();
-                if !thread.is_null() {
+                if thread.is_null() {
+                    debug_log("dispatch: game main thread unavailable, job dropped");
+                } else {
                     schedule(thread, std::mem::transmute::<usize, unsafe extern "C" fn()>(f));
                 }
             }
@@ -127,6 +124,26 @@ pub(crate) unsafe fn schedule_fn(api: &Api, f: unsafe extern "C" fn()) -> bool {
     match DISPATCH.get_or_init(|| dispatcher(api)) {
         Some(tx) => tx.send(f as usize).is_ok(),
         None => false,
+    }
+}
+
+pub(crate) fn main_thread_ready() -> Result<(), &'static str> {
+    if super::is_shutting_down() {
+        return Err("game is quitting");
+    }
+    let api = unsafe { API }.ok_or("plugin not ready")?;
+    match DISPATCH.get_or_init(|| dispatcher(api)) {
+        Some(_) => Ok(()),
+        None => Err("main thread dispatcher unavailable"),
+    }
+}
+
+pub(crate) fn schedule_on_main(f: unsafe extern "C" fn()) -> Result<(), &'static str> {
+    let api = unsafe { API }.ok_or("plugin not ready")?;
+    if unsafe { schedule_fn(&api, f) } {
+        Ok(())
+    } else {
+        Err("could not post the job to the main thread")
     }
 }
 
@@ -176,4 +193,34 @@ pub(crate) fn run_on_main<T: Send + 'static>(
     }
     rx.recv_timeout(std::time::Duration::from_millis(timeout_ms))
         .map_err(|_| "main thread did not respond in time (game under heavy load?)".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    fn files_calling_scheduler(dir: &Path, out: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                if !path.ends_with("src/host") {
+                    files_calling_scheduler(&path, out);
+                }
+            } else if path.extension().is_some_and(|ext| ext == "rs")
+                && !path.ends_with("runtime/main_thread.rs")
+                && std::fs::read_to_string(&path)
+                    .unwrap()
+                    .contains("il2cpp_schedule_on_thread")
+            {
+                out.push(path.display().to_string());
+            }
+        }
+    }
+
+    #[test]
+    fn only_the_dispatcher_calls_the_il2cpp_scheduler() {
+        let mut found = Vec::new();
+        files_calling_scheduler(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut found);
+        assert!(found.is_empty(), "use crate::runtime::schedule_on_main instead in: {found:?}");
+    }
 }

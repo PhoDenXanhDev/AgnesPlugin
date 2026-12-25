@@ -1,5 +1,3 @@
-//! `GET /api/v1/*`: game data reads, delegated to `crate::ops`.
-
 use std::io;
 
 use tiny_http::{Request, StatusCode};

@@ -1,5 +1,3 @@
-//! Dashboard routes: shader capture.
-
 use std::io;
 
 use serde_json::json;

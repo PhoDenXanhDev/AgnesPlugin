@@ -1,5 +1,3 @@
-//! Vectors, quaternions and camera pose math (pure, testable without the game).
-
 use super::*;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

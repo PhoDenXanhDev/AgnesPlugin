@@ -1,5 +1,3 @@
-//! Hollow 3D models (Low render mode): strips character models down to nothing.
-
 use std::collections::{HashMap, HashSet};
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -381,7 +379,7 @@ unsafe fn models(f: &Fns, st: &mut State) -> Vec<*mut c_void> {
     array_items(arr, MAX_ITEMS)
 }
 
-/// Strips one character model: hides renderers and disables the components that keep updating it.
+/// Strips one character model: hides its renderers and disables the components that keep updating it.
 unsafe fn hollow(f: &Fns, st: &mut State) {
     let tracked_r: HashSet<usize> = st.changed.renderers.iter().filter_map(|(h, _)| target(f, *h)).map(|p| p as usize).collect();
     let tracked_a: HashSet<usize> = st.changed.animators.iter().filter_map(|(h, _)| target(f, *h)).map(|p| p as usize).collect();
@@ -517,7 +515,6 @@ pub(crate) fn active() -> bool {
 }
 
 #[cfg(feature = "debug-api")]
-
 pub(crate) fn stats() -> serde_json::Value {
     let (models, renderers, animators, components) = STATE
         .lock()

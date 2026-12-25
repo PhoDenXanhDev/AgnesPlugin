@@ -1,5 +1,3 @@
-//! `account` and `career/state` queries read from `WorkDataManager`.
-
 use std::ffi::{c_void, CString};
 
 use serde_json::{json, Value};

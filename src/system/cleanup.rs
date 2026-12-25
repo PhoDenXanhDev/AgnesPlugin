@@ -1,5 +1,3 @@
-//! `system_cleanup`: frees game memory on request.
-
 use std::ffi::{c_char, c_void, CStr};
 use std::time::Instant;
 

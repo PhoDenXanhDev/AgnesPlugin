@@ -1,5 +1,3 @@
-//! Agnes Link protocol v1 (matches `AgnesControl/protocol/schema`).
-
 use serde_json::{json, Value};
 
 pub(crate) const PROTOCOL_VERSION: u64 = 1;

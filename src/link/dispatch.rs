@@ -1,5 +1,3 @@
-//! Agnes Link commands to features; only commands in `COMMANDS` run.
-
 use serde_json::{json, Value};
 
 use super::protocol::{ErrorCode, ProtoError, Request};
@@ -21,6 +19,8 @@ pub(crate) fn is_command(kind: &str) -> bool {
     COMMANDS.contains(&kind)
 }
 
+/// Runs a command shared by the Mihono and Control links. Queries and setups are limited to the paths
+/// listed in `ops`.
 pub(crate) fn run(req: &Request) -> Result<Value, ProtoError> {
     let fail = |message: String| ProtoError::new(req.id, ErrorCode::Failed, message);
     let bad = |message: &str| ProtoError::new(req.id, ErrorCode::BadRequest, message);

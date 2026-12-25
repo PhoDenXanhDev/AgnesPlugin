@@ -1,5 +1,3 @@
-//! HTTP transport for `/api/v1/*`, delegating to `crate::ops`.
-
 use std::io;
 
 use tiny_http::{Method, Request, StatusCode};

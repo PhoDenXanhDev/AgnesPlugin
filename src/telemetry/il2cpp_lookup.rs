@@ -1,5 +1,3 @@
-//! IL2CPP class and method lookup through the Hachimi API.
-
 use std::ffi::{c_char, c_void, CString};
 
 use crate::telemetry::Api;

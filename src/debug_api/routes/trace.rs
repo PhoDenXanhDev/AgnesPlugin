@@ -1,5 +1,3 @@
-//! Dashboard routes: Network Trace.
-
 use std::io;
 
 use serde_json::json;

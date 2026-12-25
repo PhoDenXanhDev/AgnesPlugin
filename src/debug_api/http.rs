@@ -1,5 +1,3 @@
-//! Shared HTTP helpers for the debug server: JSON replies, queries, bridge-request checks.
-
 use tiny_http::{Header, Response, StatusCode};
 
 use crate::ops::models::ErrorResponse;

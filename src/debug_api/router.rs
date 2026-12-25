@@ -1,5 +1,3 @@
-//! Debug HTTP routing table (loopback only; writes require a bridge request).
-
 use serde_json::json;
 use tiny_http::{Method, Request, StatusCode};
 

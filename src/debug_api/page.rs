@@ -1,5 +1,3 @@
-//! Builds the `/html` dashboard page from the files in `trace/`.
-
 use std::sync::OnceLock;
 
 const FILES: &[(&str, &str)] = &[

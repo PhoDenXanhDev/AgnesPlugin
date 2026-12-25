@@ -1,5 +1,3 @@
-//! Career final confirmation screen: read and set strategy, skills, races and decks.
-
 use std::{
     ffi::{c_char, c_void, CString},
     sync::{
@@ -21,7 +19,7 @@ mod skills;
 pub(crate) use skills::*;
 
 mod bindings;
-use bindings::{GetObjectClassFn, GetFrontDialogFn, ClassGetTypeFn, TypeGetObjectFn, GetComponentInChildrenFn, SingletonFn, GetObjectFn, GetIdFn, GetLegacyFn, GetSkillFn, GetMainThreadFn, ScheduleOnThreadFn, ArrayNewFn, ObjectNewFn, ObjectInitFn, GcWriteBarrierSetFieldFn, read_object_array, write_i32, managed_string, get_class, get_assembly_image, get_method, load_api, load_api_with_symbol};
+use bindings::{GetObjectClassFn, GetFrontDialogFn, ClassGetTypeFn, TypeGetObjectFn, GetComponentInChildrenFn, SingletonFn, GetObjectFn, GetIdFn, GetLegacyFn, GetSkillFn, ArrayNewFn, ObjectNewFn, ObjectInitFn, GcWriteBarrierSetFieldFn, read_object_array, write_i32, managed_string, get_class, get_assembly_image, get_method, load_api, load_api_with_symbol};
 
 const FINAL_CONFIRMATION_STEP: i32 = 3;
 const MAX_ARRAY_LENGTH: i32 = 4096;
@@ -185,19 +183,10 @@ fn queue_action(action: PendingAction) -> Result<(), String> {
 }
 
 unsafe fn schedule_on_main_thread(callback: unsafe extern "C" fn()) -> Result<(), String> {
-    let get_api = *GET_API
+    GET_API
         .get()
         .ok_or_else(|| "Hachimi API is not initialized".to_owned())?;
-    let get_main_thread: GetMainThreadFn = load_api(get_api, "il2cpp_get_main_thread")
-        .ok_or_else(|| "game main thread API unavailable".to_owned())?;
-    let schedule: ScheduleOnThreadFn = load_api(get_api, "il2cpp_schedule_on_thread")
-        .ok_or_else(|| "game main thread scheduler unavailable".to_owned())?;
-    let thread = get_main_thread();
-    if thread.is_null() {
-        return Err("game main thread unavailable".to_owned());
-    }
-    schedule(thread, callback);
-    Ok(())
+    Ok(crate::runtime::schedule_on_main(callback)?)
 }
 
 unsafe extern "C" fn run_query_on_main_thread() {
@@ -265,6 +254,8 @@ unsafe extern "C" fn run_pending_action() {
     }
 }
 
+/// Reads the final confirmation screen and writes its JSON files. EntryInfo is read field by field:
+/// serializing it by reflection crashes the game.
 unsafe fn query_and_export() -> Result<FinalConfirmationSnapshot, String> {
     crate::telemetry::debug_log("[screen][final] query: resolving current context");
     let context = current_context()?;
@@ -308,8 +299,6 @@ unsafe fn query_and_export() -> Result<FinalConfirmationSnapshot, String> {
     let scenario_id = get_scenario_id(context.entry);
     let running_style = get_running_style(context.entry);
 
-    // SAFETY: Never serialize EntryInfo by reflection: it crashed the game (AV in GameAssembly) on
-    // 2026-12-08.
     crate::telemetry::debug_log("[screen][final] query: skipping raw Career entry serialization");
     let entry_json = json!({
         "raw_serialization": "skipped",

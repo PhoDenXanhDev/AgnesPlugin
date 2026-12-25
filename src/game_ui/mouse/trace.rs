@@ -1,5 +1,3 @@
-//! Callback tracing: follows a button's listeners into the methods they call.
-
 use super::*;
 
 pub(super) const MAX_TRACE_DEPTH: usize = 5;
@@ -10,7 +8,6 @@ pub(super) const TRACE_DEADLINE_MS: u64 = 4_000;
 
 pub(super) const MAX_STATIC_CALLBACKS: usize = 6;
 
-/// Fields of one class and the call/effect tree of each method (no live object needed).
 pub(super) unsafe fn trace_class(
     scan: &mut Scan,
     map: &mouse_code::MethodMap,

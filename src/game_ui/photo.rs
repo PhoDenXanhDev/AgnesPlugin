@@ -1,5 +1,3 @@
-//! Debug: feeds an existing image into the game's photo save flow.
-
 use std::ffi::{c_void, CString};
 
 use serde_json::{json, Value};
@@ -208,8 +206,6 @@ unsafe fn find_class(api: &Api, images: &[&str], ns: &str, name: &str) -> Result
     Err(format!("{ns}.{name} not found"))
 }
 
-// SAFETY: `il2cpp_runtime_invoke` needs a MethodInfo, not a code address; passing code makes it
-// read machine code as metadata and crash.
 unsafe fn method_info(
     get_method: GetMethodFn,
     class: usize,

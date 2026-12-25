@@ -1,5 +1,3 @@
-//! Real mouse click into the game window, for screens without a UI button.
-
 use std::ffi::c_void;
 use std::time::Duration;
 

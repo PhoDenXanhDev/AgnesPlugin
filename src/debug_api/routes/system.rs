@@ -1,5 +1,3 @@
-//! Dashboard routes: process memory, GC, threads and modules.
-
 use std::io;
 use std::thread;
 

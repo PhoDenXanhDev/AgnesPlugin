@@ -1,5 +1,3 @@
-//! Overlay panel layout and tabs.
-
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
@@ -10,6 +8,7 @@ const TAB_STATUS: u8 = 0;
 const TAB_GRAPHICS: u8 = 1;
 const TAB_ACCOUNTS: u8 = 2;
 const TAB_CAMERA: u8 = 3;
+const TAB_SKIN: u8 = 4;
 
 static LINK_INPUT: Mutex<String> = Mutex::new(String::new());
 static LINK_MESSAGE: Mutex<Option<(bool, String)>> = Mutex::new(None);
@@ -94,11 +93,14 @@ pub(super) fn show(ctx: &egui::Context, s: &Snapshot, open: &mut bool) {
                 ui.selectable_value(&mut tab, TAB_STATUS, "Status");
                 ui.selectable_value(&mut tab, TAB_GRAPHICS, "Graphics");
                 ui.selectable_value(&mut tab, TAB_CAMERA, "Camera");
+                ui.selectable_value(&mut tab, TAB_SKIN, "Change skin");
                 ui.selectable_value(&mut tab, TAB_ACCOUNTS, "Account manager");
             });
             TAB.store(tab, Ordering::Relaxed);
             ui.separator();
-            if tab == TAB_GRAPHICS {
+            if tab == TAB_SKIN {
+                super::skin_tab::show(ui);
+            } else if tab == TAB_GRAPHICS {
                 super::graphics_tab::show(ui);
             } else if tab == TAB_CAMERA {
                 super::camera_tab::show(ui);

@@ -1,5 +1,3 @@
-//! Career scenario list and scenario switching.
-
 use std::ffi::CString;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -43,17 +41,8 @@ pub(crate) fn active_scenarios() -> Result<Vec<ScenarioChoice>, &'static str> {
 }
 
 pub(crate) fn request_scenario_refresh() -> Result<(), &'static str> {
-    let get_api = *GET_API.get().ok_or("Hachimi API is not initialized")?;
-    let get_main_thread: GetMainThreadFn = unsafe {
-        load_api(get_api, "il2cpp_get_main_thread").ok_or("main thread API unavailable")?
-    };
-    let schedule: ScheduleOnThreadFn = unsafe {
-        load_api(get_api, "il2cpp_schedule_on_thread").ok_or("thread scheduler unavailable")?
-    };
-    let thread = unsafe { get_main_thread() };
-    if thread.is_null() {
-        return Err("game main thread unavailable");
-    }
+    GET_API.get().ok_or("Hachimi API is not initialized")?;
+    crate::runtime::main_thread_ready()?;
     let current = SCENARIOS_LOADED.load(Ordering::Acquire);
     if current == 2 {
         return Ok(());
@@ -62,10 +51,7 @@ pub(crate) fn request_scenario_refresh() -> Result<(), &'static str> {
     crate::telemetry::debug_log(
         "[screen][scenario] active scenario query queued on game main thread",
     );
-    unsafe {
-        schedule(thread, query_scenarios_on_main_thread);
-    }
-    Ok(())
+    crate::runtime::schedule_on_main(query_scenarios_on_main_thread)
 }
 
 unsafe extern "C" fn query_scenarios_on_main_thread() {
@@ -100,7 +86,6 @@ unsafe extern "C" fn query_scenarios_on_main_thread() {
     }
 }
 
-/// Lists the scenarios that can be selected now.
 pub(super) unsafe fn query_active_scenarios() -> Result<Vec<ScenarioChoice>, &'static str> {
     let get_api = *GET_API.get().ok_or("Hachimi API is not initialized")?;
     crate::telemetry::debug_log("[screen][scenario] resolving IL2CPP APIs");
@@ -234,20 +219,9 @@ pub(crate) fn request_switch(id: i32) -> Result<(), &'static str> {
     crate::telemetry::debug_log(&format!(
         "[screen][scenario] preparing switch request for scenario {id}"
     ));
-    let get_api = *GET_API.get().ok_or("Hachimi API is not initialized")?;
-    unsafe {
-        let get_main_thread: GetMainThreadFn =
-            load_api(get_api, "il2cpp_get_main_thread").ok_or("main thread API unavailable")?;
-        let schedule: ScheduleOnThreadFn =
-            load_api(get_api, "il2cpp_schedule_on_thread").ok_or("thread scheduler unavailable")?;
-        let thread = get_main_thread();
-        if thread.is_null() {
-            return Err("game main thread unavailable");
-        }
-        PENDING_SCENARIO_ID.store(id, Ordering::Release);
-        schedule(thread, switch_scenario_on_main_thread);
-    }
-    Ok(())
+    GET_API.get().ok_or("Hachimi API is not initialized")?;
+    PENDING_SCENARIO_ID.store(id, Ordering::Release);
+    crate::runtime::schedule_on_main(switch_scenario_on_main_thread)
 }
 
 unsafe extern "C" fn switch_scenario_on_main_thread() {

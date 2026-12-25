@@ -1,5 +1,3 @@
-//! Mouse and keyboard input for the overlay through a WndProc hook.
-
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 use std::sync::Mutex;
 
@@ -234,7 +232,6 @@ fn text(wparam: WPARAM) {
     }
 }
 
-/// Handles one window message. `true` swallows it so the game does not receive it.
 fn handle(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> bool {
     let over = POINTER_OVER.load(Ordering::Relaxed);
     let dragging = DRAGGING.load(Ordering::Relaxed);

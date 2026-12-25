@@ -1,5 +1,3 @@
-//! Debug HTTP server bound to 127.0.0.1, no authentication.
-
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::thread;
 

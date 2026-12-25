@@ -1,5 +1,3 @@
-//! Plugin overlay drawn with egui through Hachimi's present callback.
-
 mod account_tab;
 mod clipboard;
 mod d3d;
@@ -7,6 +5,7 @@ mod camera_tab;
 mod graphics_tab;
 mod input;
 mod panel;
+mod skin_tab;
 
 use std::ffi::{c_char, c_void, CString};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -109,7 +108,6 @@ unsafe extern "C" fn on_present(swapchain: *mut c_void, _userdata: *mut c_void) 
     }
 }
 
-/// Builds one overlay frame: input, panel UI and drawing.
 fn frame(raw: *mut c_void) -> Result<(), String> {
     let swap_chain = unsafe { IDXGISwapChain::from_raw_borrowed(&raw) }.ok_or("swap chain null")?;
     let desc = unsafe { swap_chain.GetDesc() }.map_err(|e| format!("GetDesc: {e}"))?;

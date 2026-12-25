@@ -1,5 +1,3 @@
-//! Dashboard routes: inject an image into the game's photo save flow.
-
 use std::io;
 
 use serde_json::Value;

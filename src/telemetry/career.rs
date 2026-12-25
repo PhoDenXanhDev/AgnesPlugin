@@ -1,6 +1,4 @@
-//! Career telemetry from game hooks.
-
-use std::ffi::{c_void, CString};
+use std::ffi::c_void;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
@@ -235,7 +233,6 @@ pub(crate) unsafe extern "C" fn skill_store_setup_hook(this: *mut c_void) {
 
 pub(crate) unsafe extern "C" fn get_remain_turn_hook(this: *mut c_void) -> i32 {
     let orig_ptr = ORIG_GET_REMAIN_TURN.load(Ordering::Relaxed);
-    // SAFETY: The hook can fire between enabling it and storing the original pointer.
     if orig_ptr == 0 {
         return 0;
     }
@@ -313,8 +310,8 @@ pub(crate) unsafe fn read_il2cpp_string(s: *mut c_void) -> String {
     String::from_utf16_lossy(slice)
 }
 
-/// Speed getter hook: fires only for career-visible character data, so it marks career as active
-/// and captures stats.
+/// The game calls this getter only for career characters, so it marks a career as active and is the
+/// place where the stats are captured, at a limited rate.
 pub(crate) unsafe extern "C" fn get_speed_hook(this: *mut c_void) -> i32 {
     let orig_ptr = ORIG_GET_SPEED.load(Ordering::Relaxed);
 
@@ -493,62 +490,4 @@ pub(crate) unsafe extern "C" fn on_select_training_hook(
             write_snapshot(&api, &updated);
         }
     }
-}
-
-#[no_mangle]
-pub extern "C" fn hachimi_init_v3(get_api: GetApiFn, version: i32) -> InitResult {
-    debug_log("=== AgnesPlugin hachimi_init_v3 called ===");
-    debug_log(&format!("version = {}", version));
-    if version < 3 {
-        debug_log("version < 3, rejecting");
-        return InitResult::Error;
-    }
-    unsafe {
-        let g = |name: &str| -> *mut c_void {
-            let ptr = get_api(CString::new(name).unwrap().as_ptr());
-            debug_log(&format!("get_api('{}') -> {:#x}", name, ptr as usize));
-            ptr
-        };
-
-        let api = Api {
-            get_api,
-            hachimi_instance: std::mem::transmute(g("hachimi_instance")),
-            hachimi_get_interceptor: std::mem::transmute(g("hachimi_get_interceptor")),
-            interceptor_hook: std::mem::transmute(g("interceptor_hook")),
-            il2cpp_get_assembly_image: std::mem::transmute(g("il2cpp_get_assembly_image")),
-            il2cpp_get_class: std::mem::transmute(g("il2cpp_get_class")),
-            il2cpp_get_method_addr: std::mem::transmute(g("il2cpp_get_method_addr")),
-            log: std::mem::transmute(g("log")),
-            il2cpp_object_new: std::mem::transmute(g("il2cpp_object_new")),
-            il2cpp_runtime_object_init: std::mem::transmute(g("il2cpp_runtime_object_init")),
-            il2cpp_string_new: std::mem::transmute(g("il2cpp_string_new")),
-            hachimi_get_data_path: std::mem::transmute(g("hachimi_get_data_path")),
-        };
-        API = Some(api);
-        log_msg(&api, "AgnesPlugin loaded, scheduling install");
-        crate::screen::initialize(get_api);
-        crate::overlay::register(get_api);
-        crate::graphics::start();
-    }
-
-    let config = crate::config::init();
-    debug_log(&format!("[build] AgnesPlugin {} ({})", env!("CARGO_PKG_VERSION"), crate::BUILD_KIND));
-    #[cfg(feature = "debug-api")]
-    {
-        crate::telemetry::trace_init_mode(config.config.transport_trace);
-        crate::debug_api::server::start_server();
-    }
-
-    #[cfg(not(feature = "debug-api"))]
-    {
-        let _ = &config;
-        crate::telemetry::trace_init_mode(crate::config::TraceMode::Disable);
-    }
-    crate::link::start();
-
-    std::thread::spawn(|| unsafe {
-        install_retry();
-    });
-
-    InitResult::Ok
 }

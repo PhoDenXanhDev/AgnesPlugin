@@ -1,5 +1,3 @@
-//! `agnes_request`: sends game server requests through the game's own engine.
-
 use std::cell::Cell;
 use std::sync::{mpsc, Mutex};
 use std::time::Duration;
@@ -519,8 +517,6 @@ fn fill_text(text: &str, captured: &Captured) -> Result<String, RequestError> {
     Ok(out)
 }
 
-/// JSON to MessagePack; strings equal to `<name>` of a body variable are replaced by the captured
-/// bytes.
 fn encode(
     out: &mut Vec<u8>,
     value: &Value,

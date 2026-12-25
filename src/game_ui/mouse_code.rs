@@ -1,5 +1,3 @@
-//! Mouse layer 3 (debug): decodes method machine code to follow calls, read-only.
-
 use std::collections::{HashMap, HashSet};
 use std::ffi::{c_char, c_void, CStr};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -405,7 +403,7 @@ unsafe fn c_str_starts(p: *const c_char, s: &str) -> bool {
     !p.is_null() && CStr::from_ptr(p).to_bytes().starts_with(s.as_bytes())
 }
 
-/// Builds the code address to MethodInfo map for every loaded method.
+/// Maps code addresses to MethodInfo for every loaded method.
 fn build_map() -> Result<MethodMap, String> {
     let api = unsafe { API }.ok_or("API not ready")?;
     let (enum_api, images, string_class) = on_main(
@@ -688,8 +686,8 @@ fn is_imm(kind: OpKind) -> bool {
     )
 }
 
-/// Decodes one method's machine code: direct calls, `call [rip+x]` pointers and metadata
-/// references.
+/// Decodes the machine code of one method and collects direct calls, `call [rip+x]` pointers and
+/// metadata references, tracking register contents between instructions.
 unsafe fn analyze_uncached(map: &MethodMap, code: usize) -> Analysis {
     let mut out = Analysis::default();
     let end = map.end_of(code);
@@ -903,7 +901,7 @@ unsafe fn analyze_uncached(map: &MethodMap, code: usize) -> Analysis {
     out
 }
 
-/// Indexes which methods store parameters into fields, bind parameters to buttons, and which calls
+/// Indexes which methods store a parameter into a field or bind it to a button, and which calls
 /// connect them.
 fn build_index(map: &MethodMap) -> CodeIndex {
     let total = map.starts.len();

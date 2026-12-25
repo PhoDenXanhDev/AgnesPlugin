@@ -1,5 +1,3 @@
-//! Atlas: a background crawl of every view graph, saved to disk.
-
 use super::*;
 
 pub(super) const ATLAS_PAUSE_MS: u64 = 40;
@@ -128,7 +126,7 @@ pub(crate) fn mouse_atlas(
     Ok(atlas_status())
 }
 
-/// Builds the atlas: view controllers in ViewId order, then dialogs, sequences and parts.
+/// Builds the atlas in order: view controllers by ViewId, then dialogs, sequences and parts.
 pub(super) fn atlas_run(
     map: std::sync::Arc<mouse_code::MethodMap>,
     index: std::sync::Arc<mouse_code::CodeIndex>,

@@ -1,5 +1,3 @@
-//! `catalog/*` queries for the Career Setup wizard, readable on any screen.
-
 use std::ffi::c_void;
 use std::sync::Mutex;
 

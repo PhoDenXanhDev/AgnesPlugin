@@ -1,5 +1,3 @@
-//! Shared access to Unity UI objects (`Rt`): IL2CPP calls, liveness and memory-readability checks.
-
 use super::*;
 
 pub(super) const OFF_CACHED_PTR: usize = 0x10;
@@ -369,6 +367,7 @@ impl Rt {
     }
 }
 
+#[cfg(windows)]
 #[repr(C)]
 #[allow(non_snake_case)]
 pub(super) struct MemoryBasicInformation {
@@ -497,9 +496,14 @@ pub(super) unsafe fn readable_query(p: *const c_void, len: usize) -> Option<(usi
         let end = base + info.RegionSize;
         ((p as usize).saturating_add(len) <= end).then_some((base, end))
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "android")]
     {
-        Some((p as usize, (p as usize).saturating_add(len)))
+        crate::host::proc_maps::query(p as usize, len)
+    }
+    #[cfg(not(any(windows, target_os = "android")))]
+    {
+        let _ = (p, len);
+        None
     }
 }
 

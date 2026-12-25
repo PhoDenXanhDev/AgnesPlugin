@@ -1,5 +1,3 @@
-//! Unity and IL2CPP functions the free camera calls, resolved by name.
-
 use super::*;
 
 pub(super) type CamFn = unsafe extern "C" fn(*mut c_void, *const c_void);
@@ -56,8 +54,6 @@ pub(super) type StringNewFn = unsafe extern "C" fn(*const std::ffi::c_char) -> *
 pub(super) struct Fns {
     pub(super) get_transform: ObjFn,
 
-    // SAFETY: Use `GameObject.get_transform` for GameObjects: calling the Component version on a
-    // GameObject crashes UnityPlayer.
     pub(super) go_transform: ObjFn,
     pub(super) get_game_object: ObjFn,
     pub(super) culling_mask: I32Fn,

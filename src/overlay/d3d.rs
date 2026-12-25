@@ -1,5 +1,3 @@
-//! Draws egui onto the game's back buffer with the game's own D3D11 device.
-
 use windows::Win32::Foundation::RECT;
 use windows::Win32::Graphics::Direct3D::D3D_PRIMITIVE_TOPOLOGY;
 use windows::Win32::Graphics::Direct3D11::{

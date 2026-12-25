@@ -1,5 +1,3 @@
-//! UI actions on a node: click, toggle, text, value and scroll, run on the main thread.
-
 use super::*;
 
 pub(super) const MAX_INPUT_CHARS: usize = 1000;
@@ -73,7 +71,6 @@ impl ActionKind {
     }
 }
 
-/// Runs a UI action on the main thread and waits for the result.
 pub(super) unsafe extern "C" fn run_on_main() {
     let _timer = crate::telemetry::perf::DIALOG_TRACE.time();
     let actions: Vec<ActionRequest> =
@@ -176,8 +173,8 @@ pub(super) unsafe fn perform_action(req: &ActionRequest) -> Result<String, Strin
     act_on_node(rt, root, &req.path, &req.names, &req.kind)
 }
 
-/// Follows child indexes `path` (checking `names`) from `root`, then acts on the node. Shared by
-/// Dialog Trace and Controller. Main thread only.
+/// Follows the child indexes in `path` from `root`, checks `names` on the way so a changed screen is
+/// never pressed by mistake, then acts on the node.
 pub(in crate::game_ui) unsafe fn act_on_node(
     rt: &mut Rt,
     root: *mut c_void,
@@ -400,8 +397,6 @@ pub(in crate::game_ui) unsafe fn act_on_node(
     }
 }
 
-/// Clicks like a real user: builds a `PointerEventData` and calls Enter/Down/Up/Click/Exit on every
-/// handler component of the node. Returns the number of calls made.
 pub(super) unsafe fn simulate_pointer(rt: &mut Rt, go: *mut c_void) -> Result<usize, String> {
     let api = API.ok_or("API not ready")?;
     let object_new = crate::telemetry::il2cpp_lookup(&api, "il2cpp_object_new");

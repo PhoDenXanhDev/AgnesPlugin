@@ -1,5 +1,3 @@
-//! Dashboard routes: Controller state, UI snapshots, actions, Home camera.
-
 use std::io;
 use std::thread;
 

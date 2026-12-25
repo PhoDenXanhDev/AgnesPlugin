@@ -1,5 +1,3 @@
-//! Independent Training agendas and reserved races on the final confirmation screen.
-
 use super::*;
 
 pub(super) const RESERVED_DEFAULT_DECK_OFFSET: usize = 0x10;
@@ -135,6 +133,8 @@ pub(super) unsafe fn serialize_agendas(
     Ok((agendas, selected_deck, file))
 }
 
+/// Loads a saved agenda into the open confirmation dialog. Goes through the game's own update and
+/// change handlers, in their order, so that the dialog and the temporary career data agree.
 pub(super) unsafe fn load_agenda_live(deck_num: i32) -> Result<(), String> {
     let context = current_context()?;
     if context.reserved_race_info.is_null() {

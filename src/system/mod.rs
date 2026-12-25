@@ -1,5 +1,3 @@
-//! Process memory, IL2CPP GC heap, threads and loaded modules.
-
 use std::collections::{HashMap, VecDeque};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -207,7 +205,6 @@ fn process_cpu_ticks() -> Option<u64> {
         .then(|| k.ticks() + u.ticks())
 }
 
-/// Lists the process threads with their start module and CPU times.
 fn list_threads() -> Vec<ThreadInfo> {
     let mut out = Vec::new();
     let describe = get_thread_description();

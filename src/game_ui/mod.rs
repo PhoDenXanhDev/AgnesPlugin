@@ -1,5 +1,3 @@
-//! Game UI (Unity UI) reading and actions.
-
 mod account_switch;
 #[cfg(feature = "debug-api")]
 mod click_log;
@@ -16,6 +14,7 @@ mod race_clock;
 mod tp_recovery;
 #[cfg(feature = "debug-api")]
 mod ui_map;
+#[cfg(windows)]
 mod window_tap;
 
 #[cfg(feature = "debug-api")]
@@ -24,6 +23,8 @@ pub(crate) use controller::{
     controller_action, controller_click_dialog, controller_click_field, controller_find_field, parse_field_select, controller_home_swipe, controller_snapshot,
     controller_state, steam_id,
 };
+#[cfg(any(target_os = "android", test))]
+pub(crate) use account_switch::check_ready as account_switch_ready;
 pub(crate) use account_switch::switch_account;
 pub(crate) use dialog_tree::ActionKind;
 #[cfg(feature = "debug-api")]
@@ -46,6 +47,7 @@ pub(crate) use race_clock::race_time;
 pub(crate) use tp_recovery::{recover_tp_confirm, tp_dialog_json, TpSource};
 #[cfg(feature = "debug-api")]
 pub(crate) use ui_map::{ui_map_capture, ui_map_clear, ui_map_index, ui_map_screen};
+#[cfg(windows)]
 pub(crate) use window_tap::window_tap;
 
 pub(crate) const CONTROLLER_ACTION_HINT: &str =

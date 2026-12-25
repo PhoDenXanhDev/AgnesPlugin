@@ -1,5 +1,3 @@
-//! Debug: read-only list of the game's active cameras.
-
 use std::ffi::{c_void, CString};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -150,7 +148,6 @@ unsafe fn layer_names(c: &Calls, mask: i32) -> Vec<String> {
         .collect()
 }
 
-/// Lists the active cameras. Main thread only.
 unsafe fn snapshot_on_main() -> Result<Value, String> {
     let c = calls().ok_or("Camera API not found")?;
     let mut roles: Vec<(usize, &str)> = Vec::new();

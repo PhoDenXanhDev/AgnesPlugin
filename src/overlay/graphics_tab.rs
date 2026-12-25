@@ -1,6 +1,5 @@
-//! Graphics tab: one row per setting with override, value and status.
-
-use crate::graphics::{self, Control, Group, Knob, Row, Status, Value};
+use crate::graphics::knob_ui::{control, status_text};
+use crate::graphics::{self, Group, Row, Status};
 
 use super::panel::Level;
 
@@ -8,22 +7,10 @@ pub(super) fn show(ui: &mut egui::Ui) {
     graphics::watch();
     let view = graphics::view();
 
-    if let Some(fps) = view.fps {
-        ui.label(egui::RichText::new(format!("Game FPS: {fps:.0}")).strong());
-    }
+    let fps = view.fps.map_or_else(|| "-".to_owned(), |f| format!("{f:.0}"));
+    ui.label(egui::RichText::new(format!("Game FPS: {fps}")).strong());
     let h = &view.hachimi;
-    if h.found {
-        let fps = |v: Option<i64>| v.map_or_else(|| "default".to_owned(), |v| v.to_string());
-        ui.label(
-            egui::RichText::new(format!(
-                "Frame rate stays with Hachimi: target_fps {}, unfocused {}, vsync_count {}.",
-                fps(h.target_fps),
-                fps(h.target_fps_unfocused),
-                fps(h.vsync_count),
-            ))
-            .weak(),
-        );
-    } else {
+    if !h.found {
         ui.label(egui::RichText::new("Hachimi config.json not found: no row is locked.").weak());
     }
     for note in h.notes() {
@@ -81,17 +68,22 @@ pub(super) fn show(ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         let mut hollow = view.hollow_models;
         if ui
-            .add_enabled(view.low_render, egui::Checkbox::new(&mut hollow, "Hollow 3D models"))
+            .checkbox(&mut hollow, "Hollow 3D models")
             .on_hover_text(
-                "Needs Low render mode. Turns off character renderers, face/eye/shadow/effect updates and \
+                "Works with the 3D cameras on or off. With them on, only the characters disappear and the scenery stays; \
+                 a new character can show for up to half a second. \
+                 Turns off character renderers, face/eye/shadow/effect updates and \
                  hair & cloth physics (CySpring); animators only keep their state machine running. \
+                 Pauses by itself while first person runs. \
                  Sound, race logic and motion timing stay. Untick to give everything back (within half a second).",
             )
             .changed()
         {
             graphics::set_hollow_models(hollow);
         }
-        if view.low_render && view.hollow_models {
+        if view.hollow_paused {
+            ui.label(egui::RichText::new("paused: first person is on").color(Level::Wait.color()));
+        } else if view.hollow_models {
             ui.label(
                 egui::RichText::new(format!("{} model(s) hollowed", view.hollowed)).color(Level::Wait.color()),
             );
@@ -100,9 +92,10 @@ pub(super) fn show(ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         let mut skip = view.skip_textures;
         if ui
-            .add_enabled(view.low_render, egui::Checkbox::new(&mut skip, "Skip character textures"))
+            .checkbox(&mut skip, "Skip character textures")
             .on_hover_text(
-                "Needs Low render mode. Character textures (body, tail, bib, wet/dirt, crowd faces) are not loaded; \
+                "Works with the 3D cameras on or off. Characters that are still drawn get white bodies and tails: \
+                 use it with Hollow 3D models or Low render mode to not see them. Character textures (body, tail, bib, wet/dirt, crowd faces) are not loaded; \
                  a plain white texture is used instead. Saves memory and loading. \
                  Applies from the next scene change (e.g. going to Race, Live, Story, Career or back to Title), \
                  so characters in one scene never mix.",
@@ -111,8 +104,7 @@ pub(super) fn show(ui: &mut egui::Ui) {
         {
             graphics::set_skip_textures(skip);
         }
-        let wanted = view.low_render && view.skip_textures;
-        if wanted != view.textures_effective {
+        if view.skip_textures != view.textures_effective {
             ui.label(egui::RichText::new("pending: next scene change").color(Level::Wait.color()));
         } else if view.textures_effective {
             ui.label(
@@ -184,78 +176,18 @@ fn knob_row(ui: &mut egui::Ui, row: &Row) {
         }
     });
 
-    let (level, text) = status_text(row);
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new("●").color(level.color()));
-        ui.label(text);
+        ui.label(egui::RichText::new("●").color(level(row.status).color()));
+        ui.label(status_text(row));
     });
     ui.end_row();
 }
 
-fn control(ui: &mut egui::Ui, knob: &Knob, shown: Option<Value>) -> Option<Value> {
-    let Some(value) = shown else {
-        ui.label(egui::RichText::new("-").weak());
-        return None;
-    };
-    match (knob.control, value) {
-        (Control::Toggle, Value::Bool(mut b)) => {
-            let before = b;
-            ui.horizontal(|ui| {
-                ui.selectable_value(&mut b, true, "On");
-                ui.selectable_value(&mut b, false, "Off");
-            });
-            (b != before).then_some(Value::Bool(b))
-        }
-        (Control::Slider { min, max, step }, Value::Float(mut f)) => {
-            let response = ui.add(
-                egui::Slider::new(&mut f, min..=max)
-                    .step_by(step as f64)
-                    .fixed_decimals(if step >= 1.0 { 0 } else { 2 }),
-            );
-            response.changed().then_some(Value::Float(f))
-        }
-        (Control::IntSlider { min, max }, Value::Int(mut i)) => {
-            let response = ui.add(egui::Slider::new(&mut i, min..=max));
-            response.changed().then_some(Value::Int(i))
-        }
-        (Control::Choice(options), Value::Int(mut i)) => {
-            let before = i;
-            egui::ComboBox::from_id_salt(("agnes_graphics_choice", knob.id))
-                .selected_text(knob.display(value))
-                .show_ui(ui, |ui| {
-                    for (v, label) in options {
-                        ui.selectable_value(&mut i, *v, *label);
-                    }
-                });
-            (i != before).then_some(Value::Int(i))
-        }
-
-        _ => {
-            ui.label(knob.display(value));
-            None
-        }
-    }
-}
-
-fn status_text(row: &Row) -> (Level, String) {
-    match row.status {
-        Status::Unknown => (Level::Off, "Reading".to_owned()),
-        Status::Missing => (Level::Off, "Not available in this game build".to_owned()),
-        Status::NoInstance => (Level::Wait, "Waiting for the game".to_owned()),
-        Status::Game => (Level::Off, "Game value".to_owned()),
-        Status::Applied => (Level::Ok, "Applied".to_owned()),
-        Status::Pending => (Level::Wait, "Applying".to_owned()),
-        Status::Failed => {
-            let kept = row
-                .current
-                .map_or_else(|| "its own value".to_owned(), |v| row.knob.display(v));
-            (Level::Error, format!("Game keeps {kept}"))
-        }
-        Status::Locked => (
-            Level::Wait,
-            row.lock
-                .clone()
-                .unwrap_or_else(|| "Controlled by Hachimi".to_owned()),
-        ),
+fn level(status: Status) -> Level {
+    match status {
+        Status::Unknown | Status::Missing | Status::Game => Level::Off,
+        Status::NoInstance | Status::Pending | Status::Locked => Level::Wait,
+        Status::Applied => Level::Ok,
+        Status::Failed => Level::Error,
     }
 }

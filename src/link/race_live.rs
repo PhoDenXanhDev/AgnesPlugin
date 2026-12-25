@@ -1,5 +1,3 @@
-//! Live race data for AgnesControl.
-
 use std::io::Write;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;

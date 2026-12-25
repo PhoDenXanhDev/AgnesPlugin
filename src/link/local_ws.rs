@@ -1,5 +1,3 @@
-//! Localhost WebSocket for Mihono.
-
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
@@ -105,7 +103,8 @@ fn is_timeout(e: &tungstenite::Error) -> bool {
     matches!(e, tungstenite::Error::Io(io) if matches!(io.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
 }
 
-/// One Mihono connection: Origin check, hello/token authentication, commands and relayed events.
+/// One Mihono connection: refuses browsers, requires a hello with the token in time, then handles
+/// commands and pushes UI changes and relayed events.
 fn connection(stream: TcpStream, token: &str, source: StateSource) {
     let peer = stream
         .peer_addr()

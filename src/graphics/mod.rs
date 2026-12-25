@@ -1,13 +1,18 @@
-//! Graphics tab: per-setting overrides, low settings when unfocused, render modes.
-
 #[cfg(feature = "debug-api")]
 pub(crate) mod cameras;
+#[cfg(windows)]
+pub(crate) mod custom_model;
+#[cfg(any(target_os = "android", test))]
+pub(crate) mod frame_rate;
 mod game;
 mod hachimi;
 mod knobs;
 pub(crate) mod free_camera;
 mod hollow;
+pub(crate) mod knob_ui;
 mod low_render;
+#[cfg(windows)]
+pub(crate) mod skeleton;
 mod textures;
 
 use std::collections::HashMap;
@@ -88,6 +93,7 @@ pub(crate) struct View {
     pub(crate) hollow_models: bool,
 
     pub(crate) hollowed: usize,
+    pub(crate) hollow_paused: bool,
 
     pub(crate) skip_textures: bool,
 
@@ -169,11 +175,22 @@ struct FileData {
     keep_portraits: bool,
     hollow_models: bool,
     skip_textures: bool,
+    #[cfg(any(target_os = "android", test))]
+    target_fps: i32,
 }
 
 impl Default for FileData {
     fn default() -> Self {
-        Self { overrides: HashMap::new(), low_when_unfocused: false, low_render: false, keep_portraits: true, hollow_models: false, skip_textures: false }
+        Self {
+            overrides: HashMap::new(),
+            low_when_unfocused: false,
+            low_render: false,
+            keep_portraits: true,
+            hollow_models: false,
+            skip_textures: false,
+            #[cfg(any(target_os = "android", test))]
+            target_fps: frame_rate::GAME,
+        }
     }
 }
 
@@ -239,6 +256,7 @@ pub(crate) fn view() -> View {
         keep_portraits: s.keep_portraits,
         hollow_models: s.hollow_models,
         hollowed: s.hollowed,
+        hollow_paused: s.hollow_models && free_camera::first_person_running(),
         skip_textures: s.skip_textures,
         textures_effective: s.textures_effective,
         textures_skipped: s.textures_skipped,
@@ -248,19 +266,16 @@ pub(crate) fn view() -> View {
 }
 
 #[cfg(feature = "debug-api")]
-
 pub(crate) fn low_render_hook_calls() -> serde_json::Value {
     low_render::hook_calls()
 }
 
 #[cfg(feature = "debug-api")]
-
 pub(crate) fn hollow_stats() -> serde_json::Value {
     hollow::stats()
 }
 
 #[cfg(feature = "debug-api")]
-
 pub(crate) fn texture_stats() -> serde_json::Value {
     textures::stats()
 }
@@ -273,6 +288,14 @@ pub(crate) fn set_skip_textures(on: bool) {
         changed
     });
     if changed {
+        wake();
+    }
+}
+
+#[cfg(any(target_os = "android", test))]
+pub(crate) fn set_target_fps(fps: i32) {
+    if frame_rate::set(fps) {
+        with_shared(|s| s.dirty = true);
         wake();
     }
 }
@@ -321,6 +344,7 @@ fn low_should_be_active(enabled: bool, unfocused_for: Option<Duration>) -> bool 
     enabled && unfocused_for.is_some_and(|d| d >= UNFOCUS_DELAY)
 }
 
+#[cfg(windows)]
 fn game_has_focus() -> bool {
     #[link(name = "user32")]
     extern "system" {
@@ -337,6 +361,11 @@ fn game_has_focus() -> bool {
         GetWindowThreadProcessId(hwnd, &mut pid);
         pid == std::process::id()
     }
+}
+
+#[cfg(not(windows))]
+fn game_has_focus() -> bool {
+    true
 }
 
 pub(crate) fn set_override(id: &str, value: Option<Value>) {
@@ -393,10 +422,15 @@ fn row_status(
     }
 }
 
-/// Graphics thread: loads settings, tracks focus and Hachimi config, and posts main-thread passes.
+/// Graphics thread: loads the settings, tracks focus and the Hachimi config, and posts the main-thread
+/// passes only while something needs them.
 fn run() {
     let (loaded, complete) = load();
+    #[cfg(target_os = "android")]
+    frame_rate::set(loaded.target_fps);
     free_camera::load_settings();
+    #[cfg(windows)]
+    custom_model::library::start();
     if !loaded.overrides.is_empty() || loaded.low_when_unfocused {
         debug_log(&format!(
             "[graphics] {} overrides from config.json, low_when_unfocused={}",
@@ -434,10 +468,14 @@ fn run() {
         if crate::runtime::is_shutting_down() {
             return;
         }
+        #[cfg(target_os = "android")]
+        frame_rate::apply_if_needed();
         refresh_hachimi(&mut hachimi_stamp, &mut hachimi_checked);
         let (hachimi_free_camera, low_render_on) = with_shared(|s| (s.hachimi.free_camera_enabled, s.low_render));
         free_camera::set_blocks(hachimi_free_camera, low_render_on);
         free_camera::save_if_pending();
+        #[cfg(windows)]
+        custom_model::library::save_if_pending();
         save_if_dirty();
 
         let enabled = with_shared(|s| s.low_when_unfocused);
@@ -463,11 +501,15 @@ fn run() {
                 || !s.originals.is_empty()
                 || s.low_active
                 || s.low_render
+                || s.hollow_models
+                || s.skip_textures
                 || low_render::active()
                 || hollow::active()
                 || textures::active()
                 || free_camera::watching()
         });
+        #[cfg(windows)]
+        let busy = busy || custom_model::active();
         if (watched || busy) && !IN_FLIGHT.swap(true, Ordering::AcqRel) {
             let posted = crate::runtime::post_to_main(|| {
                 let _ = std::panic::catch_unwind(|| unsafe { apply_on_main() });
@@ -497,13 +539,21 @@ fn refresh_hachimi(stamp: &mut Option<SystemTime>, checked: &mut bool) {
     with_shared(|s| s.hachimi = parsed);
 }
 
+fn hollow_wanted(hollow_models: bool, first_person: bool) -> bool {
+    hollow_models && !first_person
+}
+
+/// One main-thread pass over all graphics features. The free camera goes before Hollow, which has to
+/// know whether first person is running.
 unsafe fn apply_on_main() {
     let (low_render, keep_portraits, hollow_models, skip_textures) =
         with_shared(|s| (s.low_render, s.keep_portraits, s.hollow_models, s.skip_textures));
     let (hidden, fps) = low_render::tick_on_main(low_render, keep_portraits);
-    let hollowed = hollow::tick_on_main(low_render && hollow_models);
-    let (textures_effective, textures_skipped) = textures::tick_on_main(low_render && skip_textures);
     free_camera::sync_on_main();
+    let hollowed = hollow::tick_on_main(hollow_wanted(hollow_models, free_camera::first_person_running()));
+    let (textures_effective, textures_skipped) = textures::tick_on_main(skip_textures);
+    #[cfg(windows)]
+    custom_model::tick_on_main();
     with_shared(|s| {
         s.hollowed = hollowed;
         s.textures_effective = textures_effective;
@@ -608,6 +658,7 @@ fn parse_section(json: &serde_json::Value) -> Option<FileData> {
     Some(FileData {
         overrides: KNOBS
             .iter()
+            .filter(|knob| knob.exists())
             .filter_map(|knob| Some((knob.id, knob.parse(overrides.get(knob.id)?)?)))
             .collect(),
         low_when_unfocused: json
@@ -618,6 +669,8 @@ fn parse_section(json: &serde_json::Value) -> Option<FileData> {
         keep_portraits: json.get("keep_portraits").and_then(serde_json::Value::as_bool).unwrap_or(true),
         hollow_models: json.get("hollow_models").and_then(serde_json::Value::as_bool).unwrap_or(false),
         skip_textures: json.get("skip_textures").and_then(serde_json::Value::as_bool).unwrap_or(false),
+        #[cfg(any(target_os = "android", test))]
+        target_fps: frame_rate::parse(json.get("target_fps")),
     })
 }
 
@@ -627,19 +680,25 @@ fn parse_file(text: &str) -> Option<FileData> {
 }
 
 fn file_json(data: &FileData) -> serde_json::Value {
-    let FileData { overrides, low_when_unfocused, low_render, keep_portraits, hollow_models, skip_textures } = data;
+    let FileData { overrides, low_when_unfocused, low_render, keep_portraits, hollow_models, skip_textures, .. } = data;
     let map: serde_json::Map<String, serde_json::Value> = KNOBS
         .iter()
         .filter_map(|k| overrides.get(k.id).map(|v| (k.id.to_owned(), v.to_json())))
         .collect();
-    serde_json::json!({
+    #[cfg_attr(not(any(target_os = "android", test)), allow(unused_mut))]
+    let mut json = serde_json::json!({
         "overrides": map,
         "low_when_unfocused": low_when_unfocused,
         "low_render": low_render,
         "keep_portraits": keep_portraits,
         "hollow_models": hollow_models,
         "skip_textures": skip_textures,
-    })
+    });
+    #[cfg(any(target_os = "android", test))]
+    {
+        json["target_fps"] = data.target_fps.into();
+    }
+    json
 }
 
 fn save_if_dirty() {
@@ -651,6 +710,8 @@ fn save_if_dirty() {
             keep_portraits: s.keep_portraits,
             hollow_models: s.hollow_models,
             skip_textures: s.skip_textures,
+            #[cfg(any(target_os = "android", test))]
+            target_fps: frame_rate::wanted(),
         })
     }))
     else {

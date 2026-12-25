@@ -1,5 +1,3 @@
-//! Game process GPU usage from Windows performance counters (PDH).
-
 use std::collections::BTreeMap;
 use std::ffi::c_void;
 

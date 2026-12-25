@@ -1,5 +1,3 @@
-//! Dashboard routes: request replay, native replay, compress/decompress.
-
 use std::io;
 use std::thread;
 

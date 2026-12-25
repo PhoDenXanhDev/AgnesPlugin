@@ -1,5 +1,3 @@
-//! UI snapshot: walks the visible canvases into nodes with their screen areas.
-
 use super::*;
 
 pub(super) const MAX_SNAPSHOT_NODES: usize = 8000;
@@ -87,7 +85,7 @@ pub(super) fn normalize(r: [f32; 4], canvas: [f32; 4]) -> [f64; 4] {
 }
 
 /// Recursive snapshot of one UI node. Skips branches the game does not draw: flash animation areas,
-/// disabled canvases, CanvasGroup alpha 0 and footers hidden by tween.
+/// disabled canvases, CanvasGroup alpha 0 and footers hidden by a tween.
 pub(super) unsafe fn snap_walk(rt: &mut Rt, t: *mut c_void, ctx: &Ctx, st: &mut Snap) {
     if !alive(t) || !st.visited.insert(t as usize) {
         return;
@@ -362,8 +360,6 @@ pub(super) unsafe fn canvas_roots(
 ) -> Vec<(String, *mut c_void)> {
     let mut roots: Vec<(String, *mut c_void)> = Vec::new();
     for getter in CANVAS_GETTERS {
-        // SAFETY: Static getters go through runtime_invoke so a managed exception cannot crash the
-        // game.
         if let Ok(obj) = rt.call0(ui_cls as *mut c_void, std::ptr::null_mut(), getter) {
             roots.push((getter.trim_start_matches("get_").to_owned(), obj));
         }
@@ -381,8 +377,8 @@ pub(super) unsafe fn canvas_roots(
     roots
 }
 
-/// Full UI snapshot on the main thread. Skipped while loading or changing screens; in landscape
-/// screens the Steam canvases are ignored.
+/// Full UI snapshot. Skipped while loading or changing screens; in landscape screens the Steam
+/// canvases are ignored.
 pub(super) unsafe fn snapshot_main() -> Result<Value, String> {
     let api = API.ok_or("API not ready")?;
     let started = std::time::Instant::now();
@@ -561,8 +557,6 @@ pub(super) unsafe fn find_steam_ui(api: &Api, steam_cls: usize) -> *mut c_void {
     find_first_object(api, steam_cls, &STEAM_UI)
 }
 
-// SAFETY: A collected object can keep a stale `m_CachedPtr`, so `alive` alone is not enough: the
-// class pointer is checked too (crash on 2026-12-10).
 pub(super) unsafe fn find_first_object(
     api: &Api,
     steam_cls: usize,
