@@ -66,6 +66,9 @@ pub struct Config {
     pub camera: serde_json::Value,
 
     #[cfg(windows)]
+    pub title_video: serde_json::Value,
+
+    #[cfg(windows)]
     pub skins: serde_json::Value,
 
     #[cfg(target_os = "android")]
@@ -80,6 +83,8 @@ impl Default for Config {
             transport_trace: TraceMode::Enable,
             graphics: serde_json::Value::Object(Default::default()),
             camera: serde_json::Value::Object(Default::default()),
+            #[cfg(windows)]
+            title_video: serde_json::Value::Object(Default::default()),
             #[cfg(windows)]
             skins: serde_json::Value::Object(Default::default()),
             #[cfg(target_os = "android")]

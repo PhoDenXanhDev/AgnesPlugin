@@ -1,11 +1,13 @@
 mod account_tab;
 mod clipboard;
 mod d3d;
+mod file_dialog;
 mod camera_tab;
 mod graphics_tab;
 mod input;
 mod panel;
 mod skin_tab;
+mod utilities_tab;
 
 use std::ffi::{c_char, c_void, CString};
 use std::sync::atomic::{AtomicBool, Ordering};

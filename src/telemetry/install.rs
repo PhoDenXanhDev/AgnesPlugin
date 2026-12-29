@@ -196,6 +196,11 @@ pub(crate) unsafe fn install_retry() {
         crate::runtime::install_quit_hook(&api);
     }
 
+    #[cfg(windows)]
+    unsafe {
+        crate::title_video::install(&api);
+    }
+
     unsafe {
         install_dialog_hooks(&api);
     }

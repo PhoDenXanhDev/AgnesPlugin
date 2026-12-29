@@ -9,6 +9,7 @@ const TAB_GRAPHICS: u8 = 1;
 const TAB_ACCOUNTS: u8 = 2;
 const TAB_CAMERA: u8 = 3;
 const TAB_SKIN: u8 = 4;
+const TAB_UTILITIES: u8 = 5;
 
 static LINK_INPUT: Mutex<String> = Mutex::new(String::new());
 static LINK_MESSAGE: Mutex<Option<(bool, String)>> = Mutex::new(None);
@@ -94,6 +95,7 @@ pub(super) fn show(ctx: &egui::Context, s: &Snapshot, open: &mut bool) {
                 ui.selectable_value(&mut tab, TAB_GRAPHICS, "Graphics");
                 ui.selectable_value(&mut tab, TAB_CAMERA, "Camera");
                 ui.selectable_value(&mut tab, TAB_SKIN, "Change skin");
+                ui.selectable_value(&mut tab, TAB_UTILITIES, "Utilities");
                 ui.selectable_value(&mut tab, TAB_ACCOUNTS, "Account manager");
             });
             TAB.store(tab, Ordering::Relaxed);
@@ -104,6 +106,8 @@ pub(super) fn show(ctx: &egui::Context, s: &Snapshot, open: &mut bool) {
                 super::graphics_tab::show(ui);
             } else if tab == TAB_CAMERA {
                 super::camera_tab::show(ui);
+            } else if tab == TAB_UTILITIES {
+                super::utilities_tab::show(ui);
             } else if tab == TAB_ACCOUNTS {
                 super::account_tab::show(ui);
             } else {

@@ -42,6 +42,10 @@ extern "system" {
     fn GetRawInputData(raw: isize, command: u32, data: *mut std::ffi::c_void, size: *mut u32, header_size: u32) -> u32;
 }
 
+pub(super) fn game_window() -> isize {
+    GAME_HWND.load(Ordering::Relaxed)
+}
+
 pub(super) fn is_game_window(hwnd: HWND) -> bool {
     let cached = GAME_HWND.load(Ordering::Relaxed);
     if cached != 0 {

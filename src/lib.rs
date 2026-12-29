@@ -22,6 +22,8 @@ mod screen;
 #[cfg(windows)]
 mod system;
 mod telemetry;
+#[cfg(windows)]
+mod title_video;
 #[cfg(any(target_os = "android", test))]
 mod touch_overlay;
 
